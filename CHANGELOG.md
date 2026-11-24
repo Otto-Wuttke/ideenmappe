@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Boards umbenennen: Ein Tipp auf den aktuellen Namen oben links reicht (vorher Doppeltipp, den Safari am iPad oft nicht erkennt) – auch für die oberste Ebene „Mappe“. Escape bricht ab.
+
 ## 1.0.8 Beta – 24. November 2026
 
 - Grundfarbe Petrol statt Gelb (aktive Knöpfe, Werkzeugrad, Lineal- und Lehrengriffe, Verbindungsgriffe, Auswahl). Im Papier-Design etwas dunkler für besseren Kontrast. Die Stiftfarbe „Bernstein“ bleibt.

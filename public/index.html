@@ -90,6 +90,8 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 #crumbs button:hover{background:var(--panel-2);color:var(--text)}
 #crumbs .sep{color:var(--rule);user-select:none}
 #crumbs .cur{color:var(--text);font-weight:500;padding:5px 8px;border-radius:7px;white-space:nowrap;outline:none;cursor:text}
+#crumbs .cur:hover{background:var(--accent-soft)}
+#crumbs .cur[contenteditable=true],#crumbs .cur[contenteditable=plaintext-only]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 #crumbs .cur[contenteditable="true"],#crumbs .cur[contenteditable="plaintext-only"]{background:var(--panel-2)}
 .spacer{flex:1}
 .chip{display:flex;align-items:center;gap:7px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted);white-space:nowrap;padding:5px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--rule)}
@@ -1738,8 +1740,9 @@ function renderCrumbs(){
   chain.forEach((bid,i)=>{
     if(i) {const s=document.createElement('span');s.className='sep';s.textContent='/';nav.appendChild(s);}
     if(i===chain.length-1){
-      const c=document.createElement('span');c.className='cur';c.textContent=boards[bid].name;c.title='Doppelt tippen zum Umbenennen';
-      c.addEventListener('dblclick',()=>renameCrumb(c));
+      const c=document.createElement('span');c.className='cur';c.textContent=boards[bid].name;c.title='Antippen zum Umbenennen'; c.setAttribute('role','button'); c.tabIndex=0;
+      // a single tap is enough: Safari on the iPad often sends no double tap for plain text
+      c.addEventListener('click',()=>{ if(c.contentEditable!=='true'&&c.contentEditable!=='plaintext-only') renameCrumb(c); });
       nav.appendChild(c);
     }else{
       const b=document.createElement('button');b.textContent=boards[bid].name;b.addEventListener('click',()=>enterBoard(bid));nav.appendChild(b);
@@ -1752,9 +1755,10 @@ function renderCrumbs(){
 function renameCrumb(c){
   c.contentEditable=plainOK?'plaintext-only':'true'; c.focus();
   const r=document.createRange(); r.selectNodeContents(c); const s=getSelection(); s.removeAllRanges(); s.addRange(r);
-  const done=()=>{ c.contentEditable='false'; const t=c.innerText.trim(); if(t&&t!==board().name){ board().name=t; markDirty(); } renderCrumbs(); };
+  let cancel=false;
+  const done=()=>{ c.contentEditable='false'; const t=c.innerText.trim(); if(!cancel&&t&&t!==board().name){ board().name=t; markDirty(); } renderCrumbs(); };
   c.addEventListener('blur',done,{once:true});
-  c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key==='Escape'){ e.preventDefault(); c.blur(); } });
+  c.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'||e.key==='Escape'){ e.preventDefault(); cancel=e.key==='Escape'; c.blur(); } });
 }
 function enterBoard(id,initial){
   if(!boards[id]) return;
