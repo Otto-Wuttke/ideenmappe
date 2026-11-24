@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Listen in Textboxen und Notizen: „- “ oder „* “ am Zeilenanfang wird zum Aufzählungspunkt, „1. “ startet eine Nummerierung (zählt automatisch). Enter setzt die Liste fort, Enter auf einem leeren Punkt beendet sie bzw. rückt aus. Tab/⇧Tab rücken ein und aus (bis 3 Ebenen, • ◦ ▪), umbrochene Zeilen stehen unter dem Text. Knöpfe in der Leiste für Aufzählung, Nummerierung, Ein- und Ausrücken – auch während des Schreibens. Auch im Export.
 - Boards umbenennen: Ein Tipp auf den aktuellen Namen oben links reicht (vorher Doppeltipp, den Safari am iPad oft nicht erkennt) – auch für die oberste Ebene „Mappe“. Escape bricht ab.
 
 ## 1.0.8 Beta – 24. November 2026

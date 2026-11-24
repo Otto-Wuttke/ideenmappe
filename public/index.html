@@ -126,7 +126,11 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .hit{pointer-events:stroke;stroke:transparent;fill:none;cursor:pointer;stroke-width:calc(16px / var(--z,1))}
 
 .item{position:absolute;--fill:#24272C;--line-c:var(--rule-strong);--ink:#E9E6DF}
-.item .content{outline:none;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink);line-height:1.4;min-height:1.4em}
+.item .content{outline:none;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink);line-height:1.4;min-height:1.4em;tab-size:3}
+.item .content .ln.li{display:flex;text-align:left}
+.item .content .mk{flex:none;min-width:1.2em}
+.item .content .mk.num{padding-right:.3em}
+.item .content .tx{flex:1;min-width:0}
 .item .content:empty::before{content:attr(data-ph);color:var(--muted)}
 .item.editing .content,.item.editing .title{user-select:text;-webkit-user-select:text;cursor:text;caret-color:var(--caret)}
 /* while a text is edited, the canvas allows selection on the way down to it – Safari and Firefox hide the caret
@@ -1230,7 +1234,7 @@ function updateEl(el,it){
   el.classList.toggle('pinned',!!it.att);
   if(it.type==='text'||it.type==='note'){
     const c=el.firstChild;
-    if(!isEd&&c.textContent!==(it.text||'')) c.textContent=it.text||'';
+    if(!isEd) showText(c,it.text);
     if(it.type==='text'){c.style.fontSize=(it.fs||18)+'px';c.style.fontWeight=String(textWeight(it));c.style.textAlign=it.ta||'';c.style.lineHeight=(it.fs||18)>=26?'1.2':'1.45';}
   }else if(it.type==='shape'){
     el.style.height=it.h+'px';
@@ -1771,8 +1775,22 @@ function enterBoard(id,initial){
 
 /* ---------- context bar ---------- */
 function selItems(){const l=items();return [...sel].map(id=>l.find(i=>i.id===id)).filter(Boolean);}
+function listBtns(){
+  let h='';
+  { const LI=(d)=>`<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="currentColor">${d}</svg>`;
+      const lines=y=>`<rect x="5" y="${y}" width="10" height="1.6" rx=".8"/>`;
+      h+=`<button class="tb fsb lbtn" data-act="lbul" title="Aufzählung (oder „- “ am Zeilenanfang)" aria-label="Aufzählung">${LI(`<circle cx="2" cy="2.3" r="1.3"/>${lines(1.5)}<circle cx="2" cy="7" r="1.3"/>${lines(6.2)}<circle cx="2" cy="11.7" r="1.3"/>${lines(10.9)}`)}</button>`
+        +`<button class="tb fsb lbtn" data-act="lnum" title="Nummerierung (oder „1. “ am Zeilenanfang)" aria-label="Nummerierung">${LI(`<text x="0" y="4.4" font-size="4.6" font-family="sans-serif">1</text>${lines(1.5)}<text x="0" y="9.1" font-size="4.6" font-family="sans-serif">2</text>${lines(6.2)}<text x="0" y="13.8" font-size="4.6" font-family="sans-serif">3</text>${lines(10.9)}`)}</button>`
+        +`<button class="tb fsb lbtn" data-act="lout" title="Ausrücken (⇧Tab)" aria-label="Ausrücken">${LI(`<path d="M4.5 4.2 1.2 7l3.3 2.8z"/><rect x="7" y="1.5" width="8" height="1.6" rx=".8"/><rect x="7" y="6.2" width="8" height="1.6" rx=".8"/><rect x="7" y="10.9" width="8" height="1.6" rx=".8"/>`)}</button>`
+        +`<button class="tb fsb lbtn" data-act="lin" title="Einrücken (Tab)" aria-label="Einrücken">${LI(`<path d="M1.2 4.2 4.5 7l-3.3 2.8z"/><rect x="7" y="1.5" width="8" height="1.6" rx=".8"/><rect x="7" y="6.2" width="8" height="1.6" rx=".8"/><rect x="7" y="10.9" width="8" height="1.6" rx=".8"/>`)}</button><div class="vsep"></div>`; }
+  return h;
+}
 function renderCtx(){
   const bar=$('#ctx'); const s=selItems();
+  if(editing){ // while typing in a text box or note: only the list buttons (usable without a keyboard)
+    const ei=find(editing.id);
+    if(ei&&(ei.type==='text'||ei.type==='note')){ bar.innerHTML=listBtns().replace(/<div class="vsep"><\/div>$/,''); bar.classList.add('show'); return; }
+  }
   if(!s.length||editing){bar.classList.remove('show');bar.innerHTML='';return;}
   const types=new Set(s.map(i=>i.type));
   let h='';
@@ -1782,6 +1800,7 @@ function renderCtx(){
     CKEYS.forEach(k=>{h+=`<button class="sw${COLORS[k].dark?' dark':''}" data-act="color" data-v="${k}" title="Farbe: ${COLORS[k].name}" aria-label="Farbe ${COLORS[k].name}" aria-pressed="${colored.every(i=>(i.color||'graphite')===k)}" style="background:${COLORS[k].ink}"></button>`;});
     h+='<div class="vsep"></div>';
   }
+  if([...types].every(t=>t==='text'||t==='note')) h+=listBtns();
   if(types.size===1&&types.has('text')){
     const fs=s[0].fs||18, same=s.every(i=>(i.fs||18)===fs), bold=s.every(i=>textWeight(i)>=600);
     h+=`<button class="tb fsb" data-act="fsdn" title="Schrift kleiner" aria-label="Schrift kleiner">A−</button>`
@@ -1789,6 +1808,7 @@ function renderCtx(){
       +`<datalist id="fsList">${FS_LIST.map(v=>`<option value="${v}">`).join('')}</datalist>`
       +`<button class="tb fsb" data-act="fsup" title="Schrift größer" aria-label="Schrift größer">A+</button>`
       +`<button class="tb fsb" data-act="bold" aria-pressed="${bold}" title="Fett" aria-label="Fett" style="font-weight:700">F</button><div class="vsep"></div>`;
+
     const ta=s.every(i=>(i.ta||'left')===(s[0].ta||'left'))?(s[0].ta||'left'):'';
     const ico=k=>{ const L=k==='justify'?[14,14,14,9]:[14,9,14,7];
       return `<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true">${L.map((w,i)=>`<rect x="${k==='right'?15-w:k==='center'?(16-w)/2:1}" y="${1+i*3.4}" width="${w}" height="1.6" rx=".8" fill="currentColor"/>`).join('')}</svg>`; };
@@ -1835,6 +1855,9 @@ function renderCtx(){
   bar.innerHTML=h; bar.classList.add('show');
 }
 $('#ctx').addEventListener('pointerdown',e=>e.stopPropagation());
+// list buttons work on the text being edited: they must not take the focus away from it
+$('#ctx').addEventListener('mousedown',e=>{ if(e.target.closest('.lbtn')) e.preventDefault(); });
+$('#ctx').addEventListener('pointerdown',e=>{ if(e.target.closest('.lbtn')&&editing) e.preventDefault(); });
 // typed size: Enter or leaving the field applies it; keys stay in the field (Delete must not delete the box)
 function applyFsIn(inp){
   const v=parseFloat(String(inp.value).replace(',','.')); const s=selItems().filter(i=>i.type==='text');
@@ -1856,6 +1879,18 @@ $('#ctx').addEventListener('click',e=>{
   else if(a==='fsup'||a==='fsdn'){pushHistory();s.forEach(i=>{ if(i.type==='text') i.fs=fsStep(i.fs||18,a==='fsup'?1:-1); });}
   else if(a==='xform'){ toggleXform(); return; }
   else if(a==='rot0'){ const it=s[0]; pushHistory(); const g=geo(it), c=ctrOf(g), r=it.rot; delete it.rot; items().filter(i=>i.att===it.id).forEach(i=>turnKid({i,x:i.x,y:i.y,w:i.w,h:i.h,rot:i.rot||0,ink:i.type==='ink'?{x:i.x,y:i.y,w:i.w,h:i.h,ow:i.ow,oh:i.oh,pts:i.pts,size:i.size}:null},c,-r)); }
+  else if(a==='lbul'||a==='lnum'||a==='lin'||a==='lout'){
+    const f=ps=>a==='lin'?ps.map(p=>setLevel(p,p.lvl+1)):a==='lout'?ps.map(p=>setLevel(p,p.lvl-1)):toggleList(ps,a==='lbul'?'bul':'num');
+    const ed=editing&&s.length===1&&editing.id===s[0].id&&els.get(s[0].id);
+    if(ed){ edLines(ed.querySelector('.content'),f); return; }
+    const lc=lastCaret; lastCaret=null;
+    if(lc&&s.length===1&&lc.id===s[0].id&&Date.now()-lc.t<800){ // the tap ended the edit: change the lines that had the caret
+      const T=s[0].text||'', ls=T.lastIndexOf('\n',lc.a-1)+1; let le=T.indexOf('\n',Math.max(lc.a,lc.b)); if(le<0) le=T.length;
+      pushHistory(); s[0].text=renumber(T.slice(0,ls)+f(T.slice(ls,le).split('\n').map(parseLine)).map(lineOf).join('\n')+T.slice(le));
+      markDirty(); render(); startEdit(s[0].id); return;
+    }
+    pushHistory(); s.forEach(i=>{ if(i.type==='text'||i.type==='note') i.text=renumber((i.text||'').split('\n').map(parseLine).map((p,n,arr)=>f([p])[0]).map(lineOf).join('\n')); });
+  }
   else if(a==='ta'){pushHistory();s.forEach(i=>{ if(i.type==='text'){ if(v==='left') delete i.ta; else i.ta=v; } });}
   else if(a==='bold'){pushHistory();const on=!s.every(i=>textWeight(i)>=600);s.forEach(i=>{ if(i.type==='text') i.fw=on?600:400; });}
   else if(a==='lend'){pushHistory();s.forEach(i=>(i.leads||[]).forEach(L=>L.end=v));}
@@ -1886,6 +1921,7 @@ function startEdit(id){
   pushHistory();
   editing={id,bid:cur};
   el.classList.add('editing'); sel=new Set([id]); renderOverlay(); renderCtx();
+  if(it.type==='text'||it.type==='note'){ c.textContent=it.text||''; c.dataset.raw=''; delete c.dataset.rich; delete c.dataset.pad; } // edit as plain text
   c.contentEditable=plainOK?'plaintext-only':'true';
   vp.classList.add('texting');
   c.focus({preventScroll:true});
@@ -1895,6 +1931,71 @@ function startEdit(id){
   const s=getSelection(); s.removeAllRanges(); s.addRange(r);
   c.addEventListener('blur',commitEdit,{once:true});
   c.oninput=()=>{ if(it.type==='text'||it.type==='note'){ it.h=el.offsetHeight; renderLinks(items()); renderLeads(items()); renderOverlay(); } };
+  c.onkeydown=(it.type==='text'||it.type==='note')?e=>listKey(e,c):null;
+}
+// --- plain text with caret, for list editing
+// A text that ends in a line break shows no empty last line (and the caret slips back before the break), so one
+// extra break is kept at the end while editing; it is not part of the text.
+const edText=c=>{ let t=plainOK?c.textContent:c.innerText.replace(/\n$/,''); if(c.dataset.pad&&t.endsWith('\n')) t=t.slice(0,-1); return t; };
+function edCaret(c){
+  const sl=getSelection(); if(!sl.rangeCount) return [0,0]; const r=sl.getRangeAt(0);
+  const pre=document.createRange(); pre.selectNodeContents(c);
+  pre.setEnd(r.startContainer,r.startOffset); const a=pre.toString().length;
+  pre.setEnd(r.endContainer,r.endOffset); return [a,pre.toString().length];
+}
+function edSet(c,text,a,b){
+  if(text.endsWith('\n')){ c.dataset.pad='1'; c.textContent=text+'\n'; } else { delete c.dataset.pad; c.textContent=text; }
+  const t=c.firstChild||c.appendChild(document.createTextNode(''));
+  const r=document.createRange(); r.setStart(t,Math.min(a,t.length)); r.setEnd(t,Math.min(b??a,t.length));
+  const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r);
+  c.oninput&&c.oninput();
+}
+// change the lines touched by the selection; fn(parsed line) → parsed line; keeps the caret on the same text
+function edLines(c,fn){
+  const T=edText(c), [a,b]=edCaret(c), ls=T.lastIndexOf('\n',a-1)+1; let le=T.indexOf('\n',Math.max(b,a)); if(le<0) le=T.length;
+  const lines=T.slice(ls,le).split('\n'), first=lines[0];
+  const out=fn(lines.map(parseLine)).map(lineOf);
+  const mid=renumber(T.slice(0,ls)+out.join('\n')+T.slice(le));
+  const d0=out[0].length-first.length, dAll=out.join('\n').length-(le-ls);
+  edSet(c,mid,Math.max(ls,a+d0),Math.max(ls,b+dAll));
+}
+let lastCaret=null;
+function setLevel(p,lvl){ p.lvl=clamp(lvl,0,LIST_MAX); if(p.lvl&&!isList(p)) p.indent=true; return p; }
+function toggleList(ps,kind){ // kind 'bul' | 'num'
+  const on=ps.filter(p=>p.text.trim()).every(p=>kind==='bul'?!!p.bul:p.num!=null);
+  return ps.map(p=>{ if(!p.text.trim()&&ps.length>1) return p;
+    if(on){ p.bul=null; p.num=null; } else if(kind==='bul'){ p.bul='•'; p.num=null; } else { p.num=1; p.bul=null; p.sep=p.sep||'.'; }
+    return p; });
+}
+function listKey(e,c){
+  const k=e.key;
+  if(k==='Tab'){ e.preventDefault(); edLines(c,ps=>ps.map(p=>setLevel(p,p.lvl+(e.shiftKey?-1:1)))); return; }
+  if(k!=='Enter'&&k!==' '&&k!=='Backspace') return;
+  const T=edText(c), [a,b]=edCaret(c); if(a!==b&&k!=='Enter') return;
+  const ls=T.lastIndexOf('\n',a-1)+1; let le=T.indexOf('\n',a); if(le<0) le=T.length;
+  const line=T.slice(ls,le), p=parseLine(line), head=line.length-p.text.length; // tabs + marker
+  if(k===' '){ // "- " or "* " at the start of a line → bullet
+    const m=/^(\t*)[-*]$/.exec(T.slice(ls,a)); if(!m) return;
+    e.preventDefault(); const q={lvl:Math.min(m[1].length,LIST_MAX),bul:'•',num:null,text:T.slice(a,le)};
+    const nl=lineOf(q); edSet(c,T.slice(0,ls)+nl+T.slice(le),ls+nl.length-q.text.length); return;
+  }
+  if(k==='Backspace'){ // right after the marker: remove the marker, then the indent
+    if(a!==ls+head||!(isList(p)||p.lvl)) return;
+    e.preventDefault(); if(isList(p)){ p.bul=null; p.num=null; p.indent=p.lvl>0; } else p.lvl--;
+    const nl=lineOf(p); edSet(c,renumber(T.slice(0,ls)+nl+T.slice(le)),ls+nl.length-p.text.length); return;
+  }
+  // Enter
+  if(e.shiftKey||!(isList(p)||p.lvl)) return;
+  e.preventDefault();
+  if(isList(p)&&!p.text.trim()&&a>=ls+head){ // empty item: end the list (or step one level out)
+    if(p.lvl){ p.lvl--; } else { p.bul=null; p.num=null; }
+    const nl=lineOf(p); edSet(c,renumber(T.slice(0,ls)+nl+T.slice(le)),ls+nl.length); return;
+  }
+  const q={lvl:p.lvl,bul:p.bul,num:p.num!=null?p.num+1:null,sep:p.sep,text:'',indent:!isList(p)};
+  const pre=lineOf(q), cut=Math.max(a,ls+head), T2=renumber(T.slice(0,cut)+'\n'+pre+T.slice(b));
+  // the caret goes after the new marker; renumbering may lengthen earlier numbers, so find the line again
+  const nIdx=T.slice(0,cut).split('\n').length; const L=T2.split('\n'); let pos=0; for(let i=0;i<nIdx;i++) pos+=L[i].length+1;
+  edSet(c,T2,pos+(L[nIdx].length-parseLine(L[nIdx]).text.length));
 }
 function commitEdit(){
   if(!editing) return;
@@ -1902,8 +2003,9 @@ function commitEdit(){
   const b=boards[bid]; const it=b&&b.items.find(i=>i.id===id); const el=els.get(id);
   if(!it||!el){render();return;}
   const c=el.querySelector(it.type==='board'?'.title':'.content');
-  c.contentEditable='false'; c.oninput=null; el.classList.remove('editing');
-  const txt=c.innerText.replace(/\n+$/,'');
+  if(it.type==='text'||it.type==='note'){ try{ const [ca,cb]=edCaret(c); lastCaret={id,a:ca,b:cb,t:Date.now()}; }catch(e){} }
+  c.contentEditable='false'; c.oninput=null; c.onkeydown=null; el.classList.remove('editing');
+  const txt=(it.type==='text'||it.type==='note')?renumber(edText(c).replace(/\n+$/,'')):c.innerText.replace(/\n+$/,'');
   if(it.type==='board'){ const tb=boards[it.boardId]; if(tb){ tb.name=txt.trim()||'Unbenannt'; markDirty(tb.id);} }
   else{
     it.text=txt;
@@ -2160,6 +2262,36 @@ async function addImage(file,wx,wy,quiet){
 /* ---------- pointer input ---------- */
 const pointers=new Map();
 function accentHex(){ return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#14A3A3'; }
+/* ---------- lists in text boxes and notes ----------
+   Text stays plain text: a list line is  <tabs><marker><space><text>, marker • ◦ ▪ (by level) or "1." / "1)".
+   Old texts without markers look exactly as before. */
+const LIST_RE=/^(\t*)(?:([•◦▪])|(\d+)([.)])) (.*)$/, BUL=['•','◦','▪','▪'], LIST_MAX=3;
+function parseLine(l){
+  const m=LIST_RE.exec(l); if(m) return {lvl:Math.min(m[1].length,LIST_MAX),bul:m[2]||null,num:m[3]?+m[3]:null,sep:m[4]||'.',text:m[5]};
+  const t=/^(\t+)(.*)$/.exec(l); if(t) return {lvl:Math.min(t[1].length,LIST_MAX),bul:null,num:null,text:t[2],indent:true};
+  return {lvl:0,bul:null,num:null,text:l};
+}
+const isList=p=>!!(p.bul||p.num!=null);
+function lineOf(p){ return '\t'.repeat(p.lvl)+(p.bul?BUL[p.lvl]+' ':p.num!=null?p.num+(p.sep||'.')+' ':'')+p.text; }
+function renumber(text){ // numbers count up per level; a plain or empty line ends the list
+  const cnt=[]; return text.split('\n').map(l=>{ const p=parseLine(l);
+    if(p.num!=null){ cnt.length=p.lvl+1; cnt[p.lvl]=(cnt[p.lvl]||0)+1; p.num=cnt[p.lvl]; return lineOf(p); }
+    if(p.bul){ cnt.length=p.lvl; return lineOf(p); }
+    if(!p.indent) cnt.length=0; return l; }).join('\n');
+}
+const hasRich=t=>/(^|\n)(\t|[•◦▪] |\d+[.)] )/.test(t||'');
+const escH=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+// text on the board: plain as before, or one block per line with a hanging indent for list items
+function showText(c,text){
+  text=text||'';
+  if(c.dataset.raw===text&&c.dataset.rich!==undefined) return;
+  c.dataset.raw=text;
+  if(!hasRich(text)){ c.dataset.rich=''; if(c.textContent!==text) c.textContent=text; return; }
+  c.dataset.rich='1';
+  c.innerHTML=text.split('\n').map(l=>{ const p=parseLine(l), ml=`margin-left:${p.lvl*1.3}em`;
+    if(isList(p)) return `<div class="ln li" style="${ml}"><span class="mk${p.num!=null?' num':''}">${escH(p.bul?BUL[p.lvl]:p.num+(p.sep||'.'))}</span><span class="tx">${escH(p.text)||'​'}</span></div>`;
+    return `<div class="ln" style="${ml}">${escH(p.text)||'​'}</div>`; }).join('');
+}
 function isEditTarget(t){return t&&t.isContentEditable;}
 // text size: free number like in a word processor; bold: own setting, older boxes are bold from 26 px on
 const FS_LIST=[8,9,10,11,12,14,16,18,20,24,28,32,36,44,48,60,72,96,120,160];
@@ -2185,6 +2317,7 @@ window.addEventListener('pointermove',e=>{ if(e.pointerType==='pen'&&e.buttons) 
 const palmLikely=e=>e.pointerType==='touch'&&Date.now()-penSeen<2000;
 vp.addEventListener('contextmenu',e=>{ if(e.ctrlKey&&!isEditTarget(e.target)) e.preventDefault(); });
 vp.addEventListener('pointerdown',e=>{
+  lastCaret=null;
   if(isEditTarget(e.target)) return;
   if(editing) commitEdit();
   if(e.pointerType==='touch'&&action&&action.pen) return; // palm while drawing
@@ -3258,6 +3391,17 @@ function rr(g,x,y,w,h,r){
   if(g.roundRect){ g.roundRect(x,y,w,h,r); return; }
   g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
 }
+// lines for export with list layout: [{t, dx (text indent), mk (marker on the first row of an item), mx, last}]
+function wrapRich(g,text,maxW,fs){
+  const rows=[], em=fs;
+  for(const l of String(text||'').split('\n')){
+    const p=parseLine(l), base=p.lvl*1.3*em; let dx=base, mk=null;
+    if(isList(p)){ mk=p.bul?BUL[p.lvl]:p.num+(p.sep||'.'); dx=base+Math.max(1.2*em,g.measureText(mk).width+(p.num!=null?0.3*em:0)); }
+    const ls=wrapLines(g,p.text,Math.max(10,maxW-dx));
+    ls.forEach((t,i)=>rows.push({t,dx,mk:i===0?mk:null,mx:base,last:i===ls.length-1,list:isList(p)||p.lvl>0}));
+  }
+  return rows;
+}
 function wrapLines(g,text,maxW){
   const out=[];
   for(const para of String(text||'').split('\n')){
@@ -3299,12 +3443,14 @@ async function drawDom0(g,it,s){
     const fs=it.fs||18, big=fs>=26, lh=fs*(big?1.2:1.45);
     g.font=`${textWeight(it)} ${fs}px ${FONT}`; g.textAlign='left';
     // per paragraph, so the last line of each paragraph is not stretched in justified text
-    const rows=[]; for(const para of String(it.text||'').split('\n')){ const ls=wrapLines(g,para,it.w-12); ls.forEach((t,i)=>rows.push({t,last:i===ls.length-1})); }
+    const rows=wrapRich(g,it.text,it.w-12,fs);
     const lines=rows.map(r=>r.t);
-    if(it.att){ const tw=Math.max(...lines.map(l=>g.measureText(l).width),8)+12; rr(g,it.x,it.y,Math.min(it.w,tw),lines.length*lh+8,6); g.fillStyle=UI.labelBg; g.fill(); }
+    if(it.att){ const tw=Math.max(...rows.map(r=>r.dx+g.measureText(r.t).width),8)+12; rr(g,it.x,it.y,Math.min(it.w,tw),lines.length*lh+8,6); g.fillStyle=UI.labelBg; g.fill(); }
     g.fillStyle=C.ink;
     const ta=it.ta||'left', x0=it.x+6, W=it.w-12;
     rows.forEach((r,i)=>{ const y=it.y+4+i*lh+lh/2;
+      if(r.mk) g.fillText(r.mk,x0+r.mx,y);
+      if(r.list){ g.fillText(r.t,x0+r.dx,y); return; } // list lines are always left aligned, as on screen
       if(ta==='justify'&&!r.last&&r.t.includes(' ')){
         const ws=r.t.split(' '), wd=ws.reduce((a,w)=>a+g.measureText(w).width,0), gap=(W-wd)/(ws.length-1); let x=x0;
         ws.forEach(w=>{ g.fillText(w,x,y); x+=g.measureText(w).width+gap; });
@@ -3315,7 +3461,7 @@ async function drawDom0(g,it,s){
   }else if(it.type==='note'){
     rr(g,it.x,it.y,it.w,it.h,10); g.fillStyle=C.fill; g.fill(); g.strokeStyle=C.line; g.lineWidth=1; g.stroke();
     g.font=`400 15px ${FONT}`; g.fillStyle=C.ink; g.textAlign='left';
-    fillLines(g,wrapLines(g,it.text,it.w-30),it.x+15,it.y+13,21);
+    wrapRich(g,it.text,it.w-30,15).forEach((r,i)=>{ const y=it.y+13+i*21+10.5; if(r.mk) g.fillText(r.mk,it.x+15+r.mx,y); g.fillText(r.t,it.x+15+r.dx,y); });
   }else if(it.type==='shape'){
     g.translate(it.x,it.y); const p=new Path2D(shapePath(it.shape||'rect',it.w,it.h));
     g.fillStyle=C.fill; g.fill(p); g.strokeStyle=C.line; g.lineWidth=1.5; g.stroke(p);
