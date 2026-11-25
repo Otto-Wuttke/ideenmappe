@@ -1341,7 +1341,13 @@ function smoothPts(P,sm){ // light moving average for technical lines; keeps the
 const r2=n=>Math.round(n*100)/100;
 // A stroke is drawn as a list of parts: {d, fill} or {d, w, cap, dash} (+ op, clip)
 function strokeParts(it){
-  const br=BRUSHES[it.brush]||{}, st=br.style||'solid', s=it.size, P=it.pts, R=seedRand(it.seed??it.id??1);
+  const br=BRUSHES[it.brush]||{}, st=br.style||'solid', s=it.size, R=seedRand(it.seed??it.id??1);
+  let P=it.pts;
+  // a tap or a very short wiggle is a dot: round, about as wide as the brush, not a lopsided blob from pressure spikes
+  if(!it.geo&&P.length){
+    let L=0,x=0,y=0,pm=0; for(let i=0;i<P.length;i++){ if(i) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); x+=P[i][0]; y+=P[i][1]; pm=Math.max(pm,P[i][2]??.5); }
+    if(L<s*0.6) P=[[x/P.length,y/P.length,0.42+0.16*Math.min(1,pm)]];
+  }
   const outline=(Q,size,extra)=>freehand?{d:outlineD(freehand(Q,Object.assign(fhOpts({...it,size},!it.live),extra||{}))),fill:true}:{d:polyD(Q),w:size,cap:'round'};
   const parts=[];
   if(st==='solid') parts.push(outline(P,s));

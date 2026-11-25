@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Punkte: Antippen oder ein ganz kurzer Strich wird ein runder Punkt in Pinselgröße – kein großer, schiefer Fleck mehr durch Druckspitzen des Pencils. Gilt auch für schon gezeichnete Punkte.
 - Neues Stiftgefühl (zum Ausprobieren, umschaltbar): Was schon gezeichnet ist, bleibt liegen und wird nicht mehr nachträglich verschoben; kein gerades Stück mehr zwischen Linie und Stiftspitze. Langsame Bewegungen werden stärker geglättet (Regler „Glättung“), schnelle kaum. Das Zittern beim Aufsetzen wird ignoriert, beim Abheben läuft die Linie weich bis zum Endpunkt. Höchstens ein Neuzeichnen pro Bildschirmbild. Umschalten in der Stiftart-Bibliothek: „Stiftgefühl: Neu / Bisher“. Alte Striche sehen unverändert aus.
 - Listen in Textboxen und Notizen: „- “ oder „* “ am Zeilenanfang wird zum Aufzählungspunkt, „1. “ startet eine Nummerierung (zählt automatisch). Enter setzt die Liste fort, Enter auf einem leeren Punkt beendet sie bzw. rückt aus. Tab/⇧Tab rücken ein und aus (bis 3 Ebenen, • ◦ ▪), umbrochene Zeilen stehen unter dem Text. Knöpfe in der Leiste für Aufzählung, Nummerierung, Ein- und Ausrücken – auch während des Schreibens. Auch im Export.
 - Boards umbenennen: Ein Tipp auf den aktuellen Namen oben links reicht (vorher Doppeltipp, den Safari am iPad oft nicht erkennt) – auch für die oberste Ebene „Mappe“. Escape bricht ab.
