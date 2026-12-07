@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.9 Beta – 7. Dezember 2026
 
 - Pfeile an Linien: Strich auswählen, in der Leiste „—“ (ohne), „—▶“ (am Ende), „◀—“ (am Anfang) oder „◀▶“ (beide). Gilt für alle Striche – Linie, Spline, Bogen, Freihand, mehrere gleichzeitig. Die Spitze wächst mit der Strichstärke und folgt der Richtung am Kurvenende; erscheint auch im Export.
 - Pfeilformen: Dreieck, offene Spitze, Punkt, Kreis und Schrägstrich (wie in der Bemaßung). Wählbar in der Leiste neben der Pfeilrichtung; eine Form zu wählen setzt bei Strichen ohne Pfeil gleich einen am Ende.
