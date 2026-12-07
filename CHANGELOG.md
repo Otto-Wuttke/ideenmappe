@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Pfeile an Linien: Strich auswählen, in der Leiste „—“ (ohne), „—▶“ (am Ende), „◀—“ (am Anfang) oder „◀▶“ (beide). Gilt für alle Striche – Linie, Spline, Bogen, Freihand, mehrere gleichzeitig. Die Spitze wächst mit der Strichstärke und folgt der Richtung am Kurvenende; erscheint auch im Export.
 - Neue Zeichenhilfe **Spline** im Werkzeugrad: Punkte antippen, die Kurve folgt live (mit Pencil- oder Mausvorschau zum nächsten Punkt). Zwei Arten, durch nochmaliges Antippen des Knopfs umschaltbar: „Spline“ läuft genau durch die Punkte (zentripetaler Catmull-Rom, ohne Schlaufen), „B-Spline“ wird gemittelt – die Punkte ziehen die Kurve nur an. Fertig mit Tipp auf den letzten Punkt oder Enter, Tipp auf den ersten Punkt schließt die Kurve, ⌫ entfernt den letzten Punkt, Esc bricht ab. Rastet im Raster-Modus ein, zeigt Punktzahl und Länge.
 - Punkte: Antippen oder ein ganz kurzer Strich wird ein runder Punkt in Pinselgröße – kein großer, schiefer Fleck mehr durch Druckspitzen des Pencils. Gilt auch für schon gezeichnete Punkte.
 - Neues Stiftgefühl (zum Ausprobieren, umschaltbar): Was schon gezeichnet ist, bleibt liegen und wird nicht mehr nachträglich verschoben; kein gerades Stück mehr zwischen Linie und Stiftspitze. Langsame Bewegungen werden stärker geglättet (Regler „Glättung“), schnelle kaum. Das Zittern beim Aufsetzen wird ignoriert, beim Abheben läuft die Linie weich bis zum Endpunkt. Höchstens ein Neuzeichnen pro Bildschirmbild. Umschalten in der Stiftart-Bibliothek: „Stiftgefühl: Neu / Bisher“. Alte Striche sehen unverändert aus.

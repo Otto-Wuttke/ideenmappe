@@ -1352,6 +1352,25 @@ function strokeParts(it){
     let L=0,x=0,y=0,pm=0; for(let i=0;i<P.length;i++){ if(i) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); x+=P[i][0]; y+=P[i][1]; pm=Math.max(pm,P[i][2]??.5); }
     if(L<s*0.6) P=[[x/P.length,y/P.length,0.42+0.16*Math.min(1,pm)]];
   }
+  // arrow heads: 'end' | 'start' | 'both'. The line stops inside the head, so its round cap does not poke out of the tip.
+  const heads=[];
+  if(it.arrow&&P.length>1){
+    const h=6+s*2.2, hw=h*0.42;
+    const cut=(Q)=>{ // Q runs towards the tip; returns the shortened line and the head
+      const t=Q[Q.length-1]; let acc=0, i=Q.length-1, far=null;
+      while(i>0){ const d=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]); if(acc+d>=h){ const r=(h-acc)/d; far=[Q[i][0]+(Q[i-1][0]-Q[i][0])*r,Q[i][1]+(Q[i-1][1]-Q[i][1])*r]; break; } acc+=d; i--; }
+      if(!far) far=Q[0];
+      let ux=t[0]-far[0], uy=t[1]-far[1]; const L=Math.hypot(ux,uy)||1; ux/=L; uy/=L;
+      const bx=t[0]-ux*h, by=t[1]-uy*h, nx=t[0]-ux*h*0.8, ny=t[1]-uy*h*0.8, ex=t[0]-ux*h*0.7, ey=t[1]-uy*h*0.7;
+      heads.push({d:`M${r2(t[0])} ${r2(t[1])}L${r2(bx-uy*hw)} ${r2(by+ux*hw)}L${r2(nx)} ${r2(ny)}L${r2(bx+uy*hw)} ${r2(by-ux*hw)}Z`,fill:true});
+      // keep the points further than 0.7·h from the tip, then end exactly there
+      const out=[]; let a2=0, j=Q.length-1; while(j>0){ a2+=Math.hypot(Q[j][0]-Q[j-1][0],Q[j][1]-Q[j-1][1]); if(a2>h*0.7) break; j--; }
+      for(let k=0;k<j;k++) out.push(Q[k]);
+      out.push([ex,ey,t[2]??.5]); return out.length>1?out:[Q[0],[ex,ey,t[2]??.5]];
+    };
+    if(it.arrow==='end'||it.arrow==='both') P=cut(P);
+    if(it.arrow==='start'||it.arrow==='both') P=cut(P.slice().reverse()).reverse();
+  }
   const outline=(Q,size,extra)=>freehand?{d:outlineD(freehand(Q,Object.assign(fhOpts({...it,size},!it.live),extra||{}))),fill:true}:{d:polyD(Q),w:size,cap:'round'};
   const parts=[];
   if(st==='solid') parts.push(outline(P,s));
@@ -1446,13 +1465,13 @@ function strokeParts(it){
     const dash=st==='dash'?[w*4+3,w*2.5+2]:[w*7+6,w*2+2,Math.max(w*0.8,1),w*2+2];
     parts.push({d:polyD(Q),w,cap:'butt',dash:dash.map(r2)});
   }
-  return parts;
+  parts.push(...heads); return parts;
 }
 let inkSeq=0;
 function inkParts(it){
   let c=inkCache.get(it.id);
-  if(c&&c.v===fhVer&&c.pts===it.pts) return c; // new points (turned, undone) → shape again
-  c={v:fhVer,k:++inkSeq,pts:it.pts,parts:strokeParts(it),hit:polyD(it.pts)};
+  if(c&&c.v===fhVer&&c.pts===it.pts&&c.ar===(it.arrow||'')) return c; // new points (turned, undone) → shape again
+  c={v:fhVer,k:++inkSeq,pts:it.pts,ar:it.arrow||'',parts:strokeParts(it),hit:polyD(it.pts)};
   inkCache.set(it.id,c); return c;
 }
 // watercolour: filter (ragged edge, grain, mottled pigment, dark outer rim) + mask (dry bristle streaks)
@@ -1834,6 +1853,10 @@ function renderCtx(){
       h+=`${[['dot','●—','Punkt am Objekt'],['arrow','—▶','Pfeil am Objekt'],['start','◀—','Pfeil am Text'],['both','◀▶','Pfeile an beiden Enden']].map(([v,l,t])=>`<button class="tb fsb" data-act="lend" data-v="${v}" aria-pressed="${en===v}" title="${t}" aria-label="${t}">${l}</button>`).join('')}<button class="tb" data-act="ldel" title="Führungslinien dieser Textbox entfernen">Linien weg</button><div class="vsep"></div>`;
     }
   }
+  if(types.size===1&&types.has('ink')){
+    const a0=s[0].arrow||'none', an=s.every(i=>(i.arrow||'none')===a0)?a0:'';
+    h+=[['none','—','Ohne Pfeil'],['end','—▶','Pfeil am Ende'],['start','◀—','Pfeil am Anfang'],['both','◀▶','Pfeile an beiden Enden']].map(([v,l,t])=>`<button class="tb fsb" data-act="arrow" data-v="${v}" aria-pressed="${an===v}" title="${t}" aria-label="${t}">${l}</button>`).join('')+'<div class="vsep"></div>';
+  }
   if(types.size===1&&types.has('shape')){
     const k=s[0].shape||'rect';
     [['rect','Rechteck'],['ellipse','Ellipse'],['diamond','Raute']].forEach(([v,l])=>{h+=`<button class="tb" data-act="shape" data-v="${v}" aria-pressed="${k===v}">${l}</button>`;});
@@ -1907,6 +1930,7 @@ $('#ctx').addEventListener('click',e=>{
   }
   else if(a==='ta'){pushHistory();s.forEach(i=>{ if(i.type==='text'){ if(v==='left') delete i.ta; else i.ta=v; } });}
   else if(a==='bold'){pushHistory();const on=!s.every(i=>textWeight(i)>=600);s.forEach(i=>{ if(i.type==='text') i.fw=on?600:400; });}
+  else if(a==='arrow'){pushHistory();s.forEach(i=>{ if(i.type==='ink'){ if(v==='none') delete i.arrow; else i.arrow=v; } });}
   else if(a==='lend'){pushHistory();s.forEach(i=>(i.leads||[]).forEach(L=>L.end=v));}
   else if(a==='ldel'){pushHistory();s.forEach(i=>delete i.leads);}
   else if(a==='shape'){pushHistory();s.forEach(i=>i.shape=v);}
