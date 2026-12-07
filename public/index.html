@@ -315,11 +315,12 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .whColors .sw{width:21px;height:21px;flex:none}
 .sw.custom{background:conic-gradient(#F07A68,#F2B544,#8FCB9B,#79B8F2,#B79CF0,#F07A68);position:relative;overflow:hidden}
 .sw.custom input{position:absolute;inset:-4px;opacity:0;cursor:pointer;width:40px;height:40px;border:0;padding:0}
-.whGuides{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bg);border:1px solid var(--rule);border-radius:9px;padding:2px}
+.whGuides{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--bg);border:1px solid var(--rule);border-radius:9px;padding:2px}
 .whGuides button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:44px;min-width:0;padding:2px 0;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}
 .whGuides button svg{width:20px;height:20px;flex:none}
 .whGuides button span{font-size:9.5px;letter-spacing:-.01em;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
 .whGuides button:hover{color:var(--text)}
+.whGuides button.mittel .sd:nth-of-type(2){transform:translate(0px,-6px)}
 .whGuides button[aria-pressed="true"]{background:var(--panel-2);color:var(--accent)}
 .whRuler{height:30px;border:1px solid var(--rule);background:var(--panel-2);border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted)}
 .whRuler[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
@@ -497,6 +498,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
     <button data-guide="line" title="Gerade Linie mit Länge und Winkel (⇧ = 45°-Schritte)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.4" fill="currentColor"/><circle cx="19" cy="5" r="1.4" fill="currentColor"/></svg><span>Linie</span></button>
     <button data-guide="rect" title="Rechteck mit Maßen (⇧ = Quadrat)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="6.5" width="15" height="11" rx="1"/></svg><span>Rechteck</span></button>
     <button data-guide="ellipse" title="Ellipse mit Maßen (⇧ = Kreis)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="5.5"/></svg><span>Ellipse</span></button>
+    <button data-guide="spline" title="Spline: Punkte antippen. Letzten Punkt nochmal antippen oder Enter = fertig, ersten Punkt antippen = geschlossen. Nochmal auf diesen Knopf: durch die Punkte ↔ gemittelt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17C6 8 10 6 12 12s6 4 8.5-5"/><circle class="sd" cx="3.5" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle class="sd" cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle class="sd" cx="20.5" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg><span>Spline</span></button>
   </div>
   <div class="whRow"><button id="whRuler" class="whRuler" aria-pressed="false" title="Lineal ein/aus (L)">Lineal</button><button id="whLehre" class="whRuler" aria-pressed="false" title="Bogenlehre ein/aus (K)">Bogenlehre</button><button id="whPersp" class="whRuler" aria-pressed="false" title="Perspektiv-Raster für dieses Board">Perspektive</button></div>
 </div>
@@ -597,6 +599,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
       <dt>[ · ]</dt><dd>Pinsel kleiner, größer</dd>
       <dt>Halten</dt><dd>Am Ende eines Strichs kurz stillhalten: der Strich wird gerade, mit Länge und Winkel</dd>
       <dt>Linie · Rechteck · Ellipse</dt><dd>Zeichenhilfen im Werkzeugrad, mit Maßen in der Einheit des Boards. ⇧ für 45°, Quadrat, Kreis. Im Raster-Modus rasten die Punkte ein.</dd>
+      <dt>Spline</dt><dd>Punkte nacheinander antippen (beim Setzen noch verschiebbar). Fertig: letzten Punkt nochmal antippen oder Enter; ersten Punkt antippen schließt die Kurve. ⌫ nimmt den letzten Punkt weg, Esc bricht ab. Den Spline-Knopf nochmal antippen wechselt zwischen „Spline“ (läuft durch die Punkte) und „B-Spline“ (gemittelt, die Punkte ziehen nur).</dd>
       <dt>1:50 · m</dt><dd>Knopf oben rechts: Maßstab, Einheit (Pixel, mm, cm, m) und Rastergröße für dieses Board. Lineal, Raster und alle Maßangaben richten sich danach.</dd>
       <dt>Bogenlehre · K</dt><dd>Kreis- oder Ellipsen-Schablone wie das Lineal. Mit dem Finger oder dem gelben Kreuz verschieben. Griffe: ↗ Größe, ↔ Breite, ↕ Höhe (fast gleich = Kreis), ⟳ drehen (15°-Schritte). Am Rand oder auf dem Ring ansetzen: gezeichnet wird immer innen an der Kante, exakte Bögen bis zum Vollkreis, mit Radius, Winkel und Bogenlänge. Im Raster-Modus rasten Radius und Größe ein.</dd>
       <dt>Perspektive</dt><dd>Im Werkzeugrad: 1-, 2-, 3-Punkt, Isometrie, Dimetrie, Kavalier. Blaue Fluchtpunkte ziehen. „Linie“ und Halten am Strichende rasten auf die Raster-Richtungen ein, ⇧ zeichnet frei.</dd>
@@ -707,7 +710,8 @@ prefs.slots=Array.isArray(prefs.slots)&&prefs.slots.length===5&&prefs.slots.ever
 if(!prefs.slots.includes(prefs.brush)) prefs.brush=prefs.slots[1];
 prefs.eraser=prefs.eraser||22;            // eraser diameter in screen pixels
 delete prefs.eraseMode;
-prefs.guide=['free','line','rect','ellipse'].includes(prefs.guide)?prefs.guide:'free';          // free | line | rect | ellipse
+prefs.guide=['free','line','rect','ellipse','spline'].includes(prefs.guide)?prefs.guide:'free';
+prefs.splineMode=prefs.splineMode==='mittel'?'mittel':'durch';          // free | line | rect | ellipse
 prefs.recent=Array.isArray(prefs.recent)?prefs.recent:[];
 if(prefs.wheel===undefined) prefs.wheel=innerWidth>=700?'open':'closed';
 const B=()=>prefs.bset[prefs.brush];
@@ -2689,7 +2693,62 @@ function arcPreview(e){ // hover preview with mouse or pencil while the bulge is
   const g=genArc(arcPending.s,arcPending.e,toWorld(e.clientX,e.clientY),e.shiftKey);
   drawTmp({pts:g.pts,pen:true,geo:true}); showMeasure(g.label,e.clientX,e.clientY);
 }
-vp.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') arcPreview(e); });
+vp.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch'){ arcPreview(e); splinePreview(e); } });
+// Splines from tapped points. 'durch': centripetal Catmull-Rom, runs through every point (no loops or spikes).
+// 'mittel': uniform cubic B-spline, the points only pull the curve – smooth and averaged, ends sit on the first/last point.
+function genSpline(Q,mode,closed){
+  const P=[], n=Q.length;
+  if(n<2) return n?[[Q[0].x,Q[0].y,.5]]:[];
+  const steps=(a,b)=>clamp(Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*view.z/3),6,400);
+  const push=(x,y)=>{ const L=P[P.length-1]; if(!L||Math.hypot(x-L[0],y-L[1])>1e-9) P.push([x,y,.5]); };
+  if(n===2&&!closed){ const m=steps(Q[0],Q[1]); for(let i=0;i<=m;i++) push(Q[0].x+(Q[1].x-Q[0].x)*i/m,Q[0].y+(Q[1].y-Q[0].y)*i/m); return P; }
+  const at=i=>closed?Q[(i%n+n)%n]:Q[clamp(i,0,n-1)];
+  if(mode==='mittel'){
+    const segs=closed?n:n+1, off=closed?0:-2; // open: end points counted three times, so the curve starts and ends on them
+    for(let k=0;k<segs;k++){
+      const b0=at(k+off),b1=at(k+off+1),b2=at(k+off+2),b3=at(k+off+3), m=steps(b1,b2)+2;
+      for(let i=(k?1:0);i<=m;i++){ const t=i/m,t2=t*t,t3=t2*t,c0=(1-t)**3/6,c1=(3*t3-6*t2+4)/6,c2=(-3*t3+3*t2+3*t+1)/6,c3=t3/6;
+        push(c0*b0.x+c1*b1.x+c2*b2.x+c3*b3.x,c0*b0.y+c1*b1.y+c2*b2.y+c3*b3.y); }
+    }
+    return P;
+  }
+  const ext=i=>{ if(closed||(i>=0&&i<n)) return at(i); const a=i<0?Q[0]:Q[n-1], b=i<0?Q[1]:Q[n-2]; return {x:2*a.x-b.x,y:2*a.y-b.y}; };
+  const segs=closed?n:n-1;
+  for(let k=0;k<segs;k++){
+    const p0=ext(k-1),p1=ext(k),p2=ext(k+1),p3=ext(k+2);
+    const d=(a,b)=>Math.max(1e-6,Math.sqrt(Math.hypot(b.x-a.x,b.y-a.y)));
+    const t0=0,t1=t0+d(p0,p1),t2=t1+d(p1,p2),t3=t2+d(p2,p3), m=steps(p1,p2);
+    const L=(a,b,ta,tb,t)=>({x:(tb-t)/(tb-ta)*a.x+(t-ta)/(tb-ta)*b.x,y:(tb-t)/(tb-ta)*a.y+(t-ta)/(tb-ta)*b.y});
+    for(let i=(k?1:0);i<=m;i++){ const t=t1+(t2-t1)*i/m;
+      const A1=L(p0,p1,t0,t1,t),A2=L(p1,p2,t1,t2,t),A3=L(p2,p3,t2,t3,t),B1=L(A1,A2,t0,t2,t),B2=L(A2,A3,t1,t3,t),C=L(B1,B2,t1,t2,t);
+      push(C.x,C.y); }
+  }
+  return P;
+}
+let splinePending=null;
+function splineLabel(pts,np){ return (prefs.splineMode==='mittel'?'Spline gemittelt':'Spline')+' · '+np+' Pkt · '+fmtLen(pathLen(pts)); }
+function splineDraw(extra,cx,cy){
+  const sp=splinePending; if(!sp) return;
+  const Q=extra?sp.pts.concat([extra]):sp.pts, g=genSpline(Q,prefs.splineMode,false);
+  drawTmp({pts:g,pen:true,geo:true});
+  const z=view.z, r=5/z, sw=1.2/z;
+  let h='<g style="color:var(--accent)" fill="none" stroke="currentColor">';
+  if(prefs.splineMode==='mittel'&&Q.length>2) h+=`<polyline points="${Q.map(q=>q.x+','+q.y).join(' ')}" stroke-width="${sw*0.8}" stroke-dasharray="${4/z} ${3/z}" opacity=".6"/>`;
+  sp.pts.forEach((q,i)=>{ h+=`<circle cx="${q.x}" cy="${q.y}" r="${i===0&&sp.pts.length>2?r*1.6:r}" stroke-width="${sw*1.3}" style="fill:${i===sp.pts.length-1?'currentColor':'var(--bg)'}"/>`; });
+  tmpInk.insertAdjacentHTML('beforeend',h+'</g>');
+  if(cx!=null) showMeasure(splineLabel(g,Q.length),cx,cy);
+}
+function splinePreview(e){ // hover with pencil or mouse: show where the next point would put the curve
+  if(!splinePending||action||splinePending.bid!==cur) return;
+  splineDraw(snapGrid(toWorld(e.clientX,e.clientY)),e.clientX,e.clientY);
+}
+function cancelSpline(){ if(splinePending){ splinePending=null; if(!action) clearTmp(); showMeasure(null); } }
+// turn the open spline into a stroke; closed = back to the first point
+function finishSpline(closed){
+  const sp=splinePending; splinePending=null; clearTmp(); showMeasure(null);
+  if(!sp||sp.bid!==cur||sp.pts.length<2) return;
+  commitInk(genSpline(sp.pts,sp.mode,closed&&sp.pts.length>2),{pen:true,geo:true,seed:sp.seed});
+}
 function strokeOpts(a){ const b=B(); return {size:b.size,pen:a.pen||a.geo,brush:prefs.brush,sm:b.sm,geo:a.geo}; }
 function clearTmp(){ tmpInk.innerHTML=''; }
 function drawTmp(a=action){
@@ -2737,6 +2796,16 @@ function startDraw(base,e,w){
   a.rulerEdge=rulerSnapAt(w);
   if(a.rulerEdge){ a.geo=true; a.kind='ruler'; const q=rulerProject(w,a.rulerEdge); a.pts=[[q.x,q.y,.5]]; a.start=q; }
   else{ const o=lehreSnapAt(w); if(o!==null){ a.geo=true; a.kind='lehre'; a.erx=Math.max(1,lehre.rx+o); a.ery=Math.max(1,lehre.ry+o); a.th0=a.th=a.thLast=lehreAngle(a,w); a.pts=lehrePts(a); } }
+  if(a.kind==='spline'){
+    const q=snapGrid(w), tol=14/view.z, sp=splinePending&&splinePending.bid===cur?splinePending:null;
+    if(sp){
+      const f=sp.pts[0], l=sp.pts[sp.pts.length-1];
+      if(sp.pts.length>2&&Math.hypot(q.x-f.x,q.y-f.y)<tol) a.close=true;
+      else if(Math.hypot(q.x-l.x,q.y-l.y)<tol) a.done=true;
+      else{ sp.pts.push(q); a.drag=sp.pts.length-1; }
+    }else{ splinePending={pts:[q],bid:cur,mode:prefs.splineMode,seed:a.seed}; a.drag=0; }
+    action=a; splineDraw(null,e.clientX,e.clientY); return;
+  }
   if(a.kind==='arc'){
     if(arcPending&&arcPending.bid===cur){ a.kind='arc2'; a.chord=arcPending; const g=genArc(a.chord.s,a.chord.e,w,e.shiftKey); a.pts=g.pts; showMeasure(g.label,e.clientX,e.clientY); }
     else a.kind='arc1';
@@ -2749,6 +2818,7 @@ function startDraw(base,e,w){
 }
 function moveDraw(e,w){
   const a=action;
+  if(a.kind==='spline'){ if(a.drag!=null&&splinePending){ splinePending.pts[a.drag]=snapGrid(w); splineDraw(null,e.clientX,e.clientY); } return; }
   if(a.kind==='lehre'){
     const t=lehreAngle(a,w); let d=t-a.thLast; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI;
     a.thLast=t; a.th=clamp(a.th+d,a.th0-2*Math.PI,a.th0+2*Math.PI);
@@ -2793,6 +2863,11 @@ function finishStroke(a){
     toast('Jetzt ziehen oder tippen: dorthin wölbt sich der Bogen. Esc bricht ab.');
     return;
   }
+  if(a.kind==='spline'){
+    if(a.close||a.done) finishSpline(!!a.close);
+    else{ splineDraw(); if(splinePending&&splinePending.pts.length===1&&!prefs.splineHint){ prefs.splineHint=1; savePrefs(); toast('Weitere Punkte antippen. Fertig: letzten Punkt nochmal antippen oder Enter · ersten Punkt antippen = geschlossen · ⌫ letzter Punkt weg · Esc bricht ab.'); } }
+    return;
+  }
   if(a.kind==='arc2') arcPending=null;
   if(tmpRaf){ cancelAnimationFrame(tmpRaf); tmpRaf=0; }
   if(a.stab&&!a.straight) stabFinish(a);
@@ -2802,8 +2877,11 @@ function finishStroke(a){
   // drop near-duplicate points to keep boards small
   const minD=0.6/view.z, out=[pts[0]];
   for(let i=1;i<pts.length;i++){const p=pts[i],q=out[out.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=minD||i===pts.length-1) out.push(p);}
+  commitInk(out,a);
+}
+function commitInk(out,a){
   const b=B();
-  const it=mkInk(out,b.color,b.size); it.pen=a.pen||!!a.geo; it.brush=prefs.brush; it.op=b.op; it.sm=b.sm; it.seed=a.seed; if(a.geo) it.geo=true; else if(a.fv===2) it.fv=2;
+  const it=mkInk(out,b.color,b.size); it.pen=a.pen||!!a.geo; it.brush=prefs.brush; it.op=b.op; it.sm=b.sm; it.seed=a.seed??((Math.random()*4294967295)>>>0); if(a.geo) it.geo=true; else if(a.fv===2) it.fv=2;
   attach(it);
   pushHistory(); items().push(it); markDirty(); render();
 }
@@ -3689,6 +3767,7 @@ function setTool(t){
   if(typeof renderPenOpts==='function'&&$('#penOpts')) renderPenOpts();
   if(t!=='eraser'&&typeof eCur!=='undefined') eCur.style.display='none';
   if(t!=='pen'&&typeof arcPending!=='undefined') cancelArc();
+  if(t!=='pen'&&typeof splinePending!=='undefined'&&splinePending) finishSpline(false);
   renderWheel();
 }
 // dock button that opens / closes the tool wheel, showing the current brush color
@@ -3780,6 +3859,7 @@ function renderWheel(){
   c+=`<button class="sw custom" data-fan="1" title="Farbfächer" aria-label="Farbfächer öffnen" aria-expanded="${fanOpen()}"></button>`;
   $('#whColors').innerHTML=c;
   $('#whGuides').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.guide===prefs.guide)));
+  { const sb=$('#whGuides [data-guide=spline]'), m=prefs.splineMode==='mittel'; sb.querySelector('span').textContent=m?'B-Spline':'Spline'; sb.classList.toggle('mittel',m); }
   $('#whRuler').setAttribute('aria-pressed',String(ruler.on));
   $('#whLehre').setAttribute('aria-pressed',String(lehre.on));
   placeWheel();
@@ -4085,6 +4165,11 @@ $('#cfHex').addEventListener('keydown',e=>{ if(e.key==='Enter') e.target.blur();
 vp.addEventListener('pointerdown',()=>{ if(fan.open) toggleFan(false); },true);
 $('#whGuides').addEventListener('click',e=>{
   const b=e.target.closest('[data-guide]'); if(!b) return;
+  if(b.dataset.guide==='spline'&&prefs.guide==='spline'&&tool==='pen'){
+    prefs.splineMode=prefs.splineMode==='mittel'?'durch':'mittel'; if(splinePending) splinePending.mode=prefs.splineMode; savePrefs(); renderWheel(); splineDraw();
+    toast(prefs.splineMode==='mittel'?'Spline gemittelt: die Punkte ziehen die Kurve nur an (B-Spline).':'Spline durch die Punkte: die Kurve läuft genau durch jeden Punkt.'); return;
+  }
+  if(b.dataset.guide!=='spline') finishSpline(false);
   prefs.guide=b.dataset.guide; savePrefs(); cancelArc();
   if(tool!=='pen') setTool('pen'); else renderWheel();
 });
@@ -4125,7 +4210,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); deleteSel(); return; }
   if(e.key==='Escape'&&fanOpen()){ toggleFan(false); return; }
   if(e.key==='Escape'&&lib.classList.contains('show')){ toggleLib(false); return; }
-  if(e.key==='Escape'){ if(arcPending){cancelArc();showMeasure(null);return;} if(tool==='frame'){endFrame();return;} if(expPanel.classList.contains('show')){closeExport();return;} if(scPanel.classList.contains('show')){closeScale();return;} if(pPanel.classList.contains('show')){pPanel.classList.remove('show');return;} if(sel.size){sel.clear();render();} else if(tool!=='select') setTool('select'); else if(board().parent) enterBoard(board().parent); return; }
+  if(splinePending&&!editing&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')){
+    if(e.key==='Enter'){ e.preventDefault(); finishSpline(false); return; }
+    if(e.key==='Backspace'||e.key==='Delete'){ e.preventDefault(); splinePending.pts.pop(); if(!splinePending.pts.length) cancelSpline(); else splineDraw(); return; }
+  }
+  if(e.key==='Escape'){ if(splinePending){cancelSpline();return;} if(arcPending){cancelArc();showMeasure(null);return;} if(tool==='frame'){endFrame();return;} if(expPanel.classList.contains('show')){closeExport();return;} if(scPanel.classList.contains('show')){closeScale();return;} if(pPanel.classList.contains('show')){pPanel.classList.remove('show');return;} if(sel.size){sel.clear();render();} else if(tool!=='select') setTool('select'); else if(board().parent) enterBoard(board().parent); return; }
   if(e.key==='Enter'&&sel.size===1){ const it=selItems()[0]; if(it.type==='board') enterBoard(it.boardId); else if(['text','note','shape'].includes(it.type)){ e.preventDefault(); startEdit(it.id);} return; }
   if(activePdf&&(e.key==='PageDown'||e.key==='PageUp')){ e.preventDefault(); flipActive(e.key==='PageDown'?1:-1); return; }
   if(activePdf&&!sel.size&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); flipActive(e.key==='ArrowRight'?1:-1); return; }
