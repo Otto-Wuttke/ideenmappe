@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.0.9 Beta – 7. Dezember 2026
+
+- Pfeile an Linien: Strich auswählen, in der Leiste „—“ (ohne), „—▶“ (am Ende), „◀—“ (am Anfang) oder „◀▶“ (beide). Gilt für alle Striche – Linie, Spline, Bogen, Freihand, mehrere gleichzeitig. Die Spitze wächst mit der Strichstärke und folgt der Richtung am Kurvenende; erscheint auch im Export.
+- Pfeilformen: Dreieck, offene Spitze, Punkt, Kreis und Schrägstrich (wie in der Bemaßung). Wählbar in der Leiste neben der Pfeilrichtung; eine Form zu wählen setzt bei Strichen ohne Pfeil gleich einen am Ende.
+- Neue Zeichenhilfe **Spline** im Werkzeugrad: Punkte antippen, die Kurve folgt live (mit Pencil- oder Mausvorschau zum nächsten Punkt). Zwei Arten, durch nochmaliges Antippen des Knopfs umschaltbar: „Spline“ läuft genau durch die Punkte (zentripetaler Catmull-Rom, ohne Schlaufen), „B-Spline“ wird gemittelt – die Punkte ziehen die Kurve nur an. Fertig mit Tipp auf den letzten Punkt oder Enter, Tipp auf den ersten Punkt schließt die Kurve, ⌫ entfernt den letzten Punkt, Esc bricht ab. Rastet im Raster-Modus ein, zeigt Punktzahl und Länge.
+- Punkte: Antippen oder ein ganz kurzer Strich wird ein runder Punkt in Pinselgröße – kein großer, schiefer Fleck mehr durch Druckspitzen des Pencils. Gilt auch für schon gezeichnete Punkte.
+- Neues Stiftgefühl (zum Ausprobieren, umschaltbar): Was schon gezeichnet ist, bleibt liegen und wird nicht mehr nachträglich verschoben; kein gerades Stück mehr zwischen Linie und Stiftspitze. Langsame Bewegungen werden stärker geglättet (Regler „Glättung“), schnelle kaum. Das Zittern beim Aufsetzen wird ignoriert, beim Abheben läuft die Linie weich bis zum Endpunkt. Höchstens ein Neuzeichnen pro Bildschirmbild. Umschalten in der Stiftart-Bibliothek: „Stiftgefühl: Neu / Bisher“. Alte Striche sehen unverändert aus.
+- Listen in Textboxen und Notizen: „- “ oder „* “ am Zeilenanfang wird zum Aufzählungspunkt, „1. “ startet eine Nummerierung (zählt automatisch). Enter setzt die Liste fort, Enter auf einem leeren Punkt beendet sie bzw. rückt aus. Tab/⇧Tab rücken ein und aus (bis 3 Ebenen, • ◦ ▪), umbrochene Zeilen stehen unter dem Text. Knöpfe in der Leiste für Aufzählung, Nummerierung, Ein- und Ausrücken – auch während des Schreibens. Auch im Export.
+- Boards umbenennen: Ein Tipp auf den aktuellen Namen oben links reicht (vorher Doppeltipp, den Safari am iPad oft nicht erkennt) – auch für die oberste Ebene „Mappe“. Escape bricht ab.
+
 ## 1.0.8 Beta – 24. November 2026
 
 - Grundfarbe Petrol statt Gelb (aktive Knöpfe, Werkzeugrad, Lineal- und Lehrengriffe, Verbindungsgriffe, Auswahl). Im Papier-Design etwas dunkler für besseren Kontrast. Die Stiftfarbe „Bernstein“ bleibt.
