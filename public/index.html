@@ -1352,19 +1352,27 @@ function strokeParts(it){
     let L=0,x=0,y=0,pm=0; for(let i=0;i<P.length;i++){ if(i) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); x+=P[i][0]; y+=P[i][1]; pm=Math.max(pm,P[i][2]??.5); }
     if(L<s*0.6) P=[[x/P.length,y/P.length,0.42+0.16*Math.min(1,pm)]];
   }
-  // arrow heads: 'end' | 'start' | 'both'. The line stops inside the head, so its round cap does not poke out of the tip.
+  // arrow heads: it.arrow 'end' | 'start' | 'both'; it.ahead = shape: 'tri' (default) | 'open' | 'dot' | 'ring' | 'tick'.
+  // The line stops where the head covers it, so its round cap does not poke out.
   const heads=[];
   if(it.arrow&&P.length>1){
-    const h=6+s*2.2, hw=h*0.42;
-    const cut=(Q)=>{ // Q runs towards the tip; returns the shortened line and the head
+    const shp=it.ahead||'tri', h=6+s*2.2, hw=h*0.42, rd=2.2+s*1.1, rr=2.5+s*1.3;
+    const keep={tri:h*0.7,open:s*0.3,dot:0,ring:rr,tick:0}[shp]??h*0.7;
+    const circ=(x,y,r)=>`M${r2(x-r)} ${r2(y)}a${r2(r)} ${r2(r)} 0 1 0 ${r2(2*r)} 0a${r2(r)} ${r2(r)} 0 1 0 ${r2(-2*r)} 0Z`;
+    const cut=(Q)=>{ // Q runs towards the tip; returns the shortened line and adds the head
       const t=Q[Q.length-1]; let acc=0, i=Q.length-1, far=null;
       while(i>0){ const d=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]); if(acc+d>=h){ const r=(h-acc)/d; far=[Q[i][0]+(Q[i-1][0]-Q[i][0])*r,Q[i][1]+(Q[i-1][1]-Q[i][1])*r]; break; } acc+=d; i--; }
       if(!far) far=Q[0];
       let ux=t[0]-far[0], uy=t[1]-far[1]; const L=Math.hypot(ux,uy)||1; ux/=L; uy/=L;
-      const bx=t[0]-ux*h, by=t[1]-uy*h, nx=t[0]-ux*h*0.8, ny=t[1]-uy*h*0.8, ex=t[0]-ux*h*0.7, ey=t[1]-uy*h*0.7;
-      heads.push({d:`M${r2(t[0])} ${r2(t[1])}L${r2(bx-uy*hw)} ${r2(by+ux*hw)}L${r2(nx)} ${r2(ny)}L${r2(bx+uy*hw)} ${r2(by-ux*hw)}Z`,fill:true});
-      // keep the points further than 0.7·h from the tip, then end exactly there
-      const out=[]; let a2=0, j=Q.length-1; while(j>0){ a2+=Math.hypot(Q[j][0]-Q[j-1][0],Q[j][1]-Q[j-1][1]); if(a2>h*0.7) break; j--; }
+      const P_=(a,b)=>r2(t[0]-ux*a-uy*b)+' '+r2(t[1]-uy*a+ux*b); // a = back from the tip, b = sideways
+      if(shp==='open') heads.push({d:`M${P_(h*0.9,hw*0.95)}L${P_(0,0)}L${P_(h*0.9,-hw*0.95)}`,w:Math.max(1,s*0.9),cap:'round'});
+      else if(shp==='dot') heads.push({d:circ(t[0],t[1],rd),fill:true});
+      else if(shp==='ring') heads.push({d:circ(t[0],t[1],rr),w:Math.max(1,s*0.8),cap:'round'});
+      else if(shp==='tick'){ const k=h*0.6; heads.push({d:`M${P_(-k*0.7071,-k*0.7071)}L${P_(k*0.7071,k*0.7071)}`,w:Math.max(1.2,s*1.3),cap:'round'}); }
+      else heads.push({d:`M${P_(0,0)}L${P_(h,hw)}L${P_(h*0.8,0)}L${P_(h,-hw)}Z`,fill:true});
+      if(keep<=0) return Q;
+      const ex=t[0]-ux*keep, ey=t[1]-uy*keep;
+      const out=[]; let a2=0, j=Q.length-1; while(j>0){ a2+=Math.hypot(Q[j][0]-Q[j-1][0],Q[j][1]-Q[j-1][1]); if(a2>keep) break; j--; }
       for(let k=0;k<j;k++) out.push(Q[k]);
       out.push([ex,ey,t[2]??.5]); return out.length>1?out:[Q[0],[ex,ey,t[2]??.5]];
     };
@@ -1470,8 +1478,8 @@ function strokeParts(it){
 let inkSeq=0;
 function inkParts(it){
   let c=inkCache.get(it.id);
-  if(c&&c.v===fhVer&&c.pts===it.pts&&c.ar===(it.arrow||'')) return c; // new points (turned, undone) → shape again
-  c={v:fhVer,k:++inkSeq,pts:it.pts,ar:it.arrow||'',parts:strokeParts(it),hit:polyD(it.pts)};
+  if(c&&c.v===fhVer&&c.pts===it.pts&&c.ar===(it.arrow||'')+(it.ahead||'')) return c; // new points (turned, undone) → shape again
+  c={v:fhVer,k:++inkSeq,pts:it.pts,ar:(it.arrow||'')+(it.ahead||''),parts:strokeParts(it),hit:polyD(it.pts)};
   inkCache.set(it.id,c); return c;
 }
 // watercolour: filter (ragged edge, grain, mottled pigment, dark outer rim) + mask (dry bristle streaks)
@@ -1856,6 +1864,14 @@ function renderCtx(){
   if(types.size===1&&types.has('ink')){
     const a0=s[0].arrow||'none', an=s.every(i=>(i.arrow||'none')===a0)?a0:'';
     h+=[['none','—','Ohne Pfeil'],['end','—▶','Pfeil am Ende'],['start','◀—','Pfeil am Anfang'],['both','◀▶','Pfeile an beiden Enden']].map(([v,l,t])=>`<button class="tb fsb" data-act="arrow" data-v="${v}" aria-pressed="${an===v}" title="${t}" aria-label="${t}">${l}</button>`).join('')+'<div class="vsep"></div>';
+    const h0=s[0].ahead||'tri', hn=s.every(i=>(i.ahead||'tri')===h0)?h0:'';
+    const AI=g=>`<svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${g}</svg>`;
+    h+=[['tri','Dreieck',AI('<path d="M2 7h11"/><path d="M20 7 11 2.6 12.8 7 11 11.4z" fill="currentColor" stroke-width="1"/>')],
+        ['open','Offene Spitze',AI('<path d="M2 7h17M13 2.8 19.5 7 13 11.2"/>')],
+        ['dot','Punkt',AI('<path d="M2 7h14"/><circle cx="16.5" cy="7" r="3.3" fill="currentColor" stroke="none"/>')],
+        ['ring','Kreis',AI('<path d="M2 7h11"/><circle cx="16.5" cy="7" r="3.4"/>')],
+        ['tick','Schrägstrich (Bemaßung)',AI('<path d="M2 7h17M13.5 11.5l7-9"/>')]]
+      .map(([v,t,ic])=>`<button class="tb fsb" data-act="ahead" data-v="${v}" aria-pressed="${hn===v}" title="Pfeilform: ${t}" aria-label="Pfeilform ${t}">${ic}</button>`).join('')+'<div class="vsep"></div>';
   }
   if(types.size===1&&types.has('shape')){
     const k=s[0].shape||'rect';
@@ -1930,6 +1946,7 @@ $('#ctx').addEventListener('click',e=>{
   }
   else if(a==='ta'){pushHistory();s.forEach(i=>{ if(i.type==='text'){ if(v==='left') delete i.ta; else i.ta=v; } });}
   else if(a==='bold'){pushHistory();const on=!s.every(i=>textWeight(i)>=600);s.forEach(i=>{ if(i.type==='text') i.fw=on?600:400; });}
+  else if(a==='ahead'){pushHistory();s.forEach(i=>{ if(i.type==='ink'){ if(v==='tri') delete i.ahead; else i.ahead=v; if(!i.arrow) i.arrow='end'; } });}
   else if(a==='arrow'){pushHistory();s.forEach(i=>{ if(i.type==='ink'){ if(v==='none') delete i.arrow; else i.arrow=v; } });}
   else if(a==='lend'){pushHistory();s.forEach(i=>(i.leads||[]).forEach(L=>L.end=v));}
   else if(a==='ldel'){pushHistory();s.forEach(i=>delete i.leads);}
