@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.0.10 Beta – 15. Dezember 2026
+
+- Schneller bei vielen Strichen: Der Rückgängig-Verlauf hielt bis zu 120 vollständige Kopien des Boards im Speicher und hat sie nach jedem Strich alle neu durchgerechnet (bei 1500 Strichen rund 7 Sekunden und 200 MB). Jetzt teilen sich die Schritte alles Unveränderte – etwa 2 MB, gespeichert wird in rund 30 ms. Gespeicherte Verläufe bleiben gültig.
+- Der gerade entstehende Strich liegt auf einer eigenen Ebene, damit der Browser beim Zeichnen nicht alle vorhandenen Striche neu malen muss. Beim Neuzeichnen werden nur noch geänderte Striche angefasst.
+
 ## 1.0.9 Beta – 7. Dezember 2026
 
 - Pfeile an Linien: Strich auswählen, in der Leiste „—“ (ohne), „—▶“ (am Ende), „◀—“ (am Anfang) oder „◀▶“ (beide). Gilt für alle Striche – Linie, Spline, Bogen, Freihand, mehrere gleichzeitig. Die Spitze wächst mit der Strichstärke und folgt der Richtung am Kurvenende; erscheint auch im Export.
