@@ -120,7 +120,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 #persp .ph{stroke:rgba(121,184,242,.75);stroke-width:calc(1.5px / var(--z,1));fill:none}
 .vpH{position:absolute;border-radius:50%;background:#79B8F2;color:#0E1A26;display:grid;place-items:center;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;cursor:grab;box-shadow:0 0 0 2px rgba(14,26,38,.8);touch-action:none;user-select:none}
 .vpH:active{cursor:grabbing}
-#links,#ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#links,#ink,#inkLive{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #items{position:absolute;left:0;top:0}
 #overlay{position:absolute;left:0;top:0;pointer-events:none}
 .hit{pointer-events:stroke;stroke:transparent;fill:none;cursor:pointer;stroke-width:calc(16px / var(--z,1))}
@@ -437,7 +437,8 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
     <svg id="persp" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <svg id="links" xmlns="http://www.w3.org/2000/svg"><defs id="linkDefs"></defs><g id="linkItems"></g><path id="tmpLink" fill="none" style="stroke:var(--accent)" stroke-width="1.75" stroke-dasharray="6 5"></path></svg>
     <div id="items"></div>
-    <svg id="ink" xmlns="http://www.w3.org/2000/svg"><g id="leadItems"></g><path id="tmpLead" fill="none" style="stroke:var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"></path><g id="inkItems"></g><g id="tmpInk"></g></svg>
+    <svg id="ink" xmlns="http://www.w3.org/2000/svg"><g id="leadItems"></g><path id="tmpLead" fill="none" style="stroke:var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"></path><g id="inkItems"></g></svg>
+    <svg id="inkLive" xmlns="http://www.w3.org/2000/svg"><g id="tmpInk"></g></svg>
     <div id="overlay"></div>
   </div>
   <div id="ghits"></div>
@@ -778,18 +779,46 @@ function hdiff(from,to){ // what turns state "from" into state "to"
   for(const i of to){ const j=JSON.stringify(i); if(F.get(i.id)!==j) c[i.id]=i; }
   return {o:to.map(i=>i.id),c};
 }
+/* Undo snapshots: {ids, j} with one JSON string per item. An item that did not change reuses the string object
+   of the previous snapshot, so 120 steps cost little more memory than the board itself (before: 120 full copies). */
+const snapLast={};
+function histSnap(bid,list){
+  const prev=snapLast[bid], ids=[], j=[];
+  for(const it of list){ let x=JSON.stringify(it); const o=prev&&prev.get(it.id); if(o===x) x=o; ids.push(it.id); j.push(x); }
+  const m=new Map(); for(let k=0;k<ids.length;k++) m.set(ids[k],j[k]); snapLast[bid]=m;
+  return {ids,j};
+}
+const snapItems=S=>S.j.map(x=>JSON.parse(x));
+// the same snapshot as stored: without "_" fields and temporary items
+const cleanCache=new Map();
+function snapClean(S){
+  if(S._c) return S._c;
+  const ids=[], j=[];
+  for(let k=0;k<S.j.length;k++){ let x=S.j[k];
+    if(x.includes('"_')){ let c=cleanCache.get(x); if(c===undefined){ const o=JSON.parse(x); c=o._tmp?null:JSON.stringify(cleanItems([o])[0]); if(cleanCache.size>5000) cleanCache.clear(); cleanCache.set(x,c); } if(c===null) continue; x=c; }
+    ids.push(S.ids[k]); j.push(x); }
+  return S._c={ids,j};
+}
+function sdiff(A,B){ // strings A → B, as an hdiff record
+  if(B._to===A) return B._d;
+  const F=new Map(); for(let k=0;k<A.ids.length;k++) F.set(A.ids[k],A.j[k]);
+  const c={}; for(let k=0;k<B.ids.length;k++){ const x=B.j[k]; if(F.get(B.ids[k])!==x) c[B.ids[k]]=JSON.parse(x); }
+  const d={o:B.ids.slice(),c}; B._to=A; B._d=d; B._n=JSON.stringify(d).length; return d;
+}
 function happly(from,d){ const F=new Map(from.map(i=>[i.id,i])); return d.o.map(id=>d.c[id]||F.get(id)).filter(Boolean); }
 function encodeHist(bid,items,limit){
-  const cur0=cleanItems(items), base=fp(JSON.stringify(cur0));
-  const chain=stack=>{ const out=[]; let prev=cur0; for(let k=(stack||[]).length-1;k>=0;k--){ const st=cleanItems(JSON.parse(stack[k])); out.push(hdiff(prev,st)); prev=st; } return out; };
-  const rec={base,u:chain(hist[bid]),r:chain(redo[bid]),at:Date.now()};
-  while(JSON.stringify(rec).length>limit&&(rec.u.length||rec.r.length)){ if(rec.u.length>=rec.r.length) rec.u.pop(); else rec.r.pop(); }
-  return rec;
+  const now=snapClean(histSnap(bid,items)), base=fp('['+now.j.join(',')+']');
+  let size=60+base.length;
+  const chain=stack=>{ const out=[]; let prev=now; for(let k=(stack||[]).length-1;k>=0;k--){ const st=snapClean(stack[k]); const d=sdiff(prev,st); out.push([d,st._n]); size+=st._n+1; prev=st; } return out; };
+  const u=chain(hist[bid]), r=chain(redo[bid]);
+  while(size>limit&&(u.length||r.length)){ size-=(u.length>=r.length?u.pop():r.pop())[1]+1; }
+  return {base,u:u.map(x=>x[0]),r:r.map(x=>x[0]),at:Date.now()};
 }
 function adoptHist(bid){ // use a stored history if it belongs to the board as it is now
   const rec=histRecs[bid], b=boards[bid]; if(!rec||!b||!Array.isArray(rec.u)) return false;
   const cur0=cleanItems(b.items); if(fp(JSON.stringify(cur0))!==rec.base) return false;
-  const build=list=>{ const out=[]; let prev=cur0; for(const d of list||[]){ prev=happly(prev,d); out.unshift(JSON.stringify(prev)); } return out; };
+  histSnap(bid,b.items);
+  const build=list=>{ const out=[]; let prev=cur0; for(const d of list||[]){ prev=happly(prev,d); out.unshift(histSnap(bid,prev)); } histSnap(bid,b.items); return out; };
   hist[bid]=build(rec.u); redo[bid]=build(rec.r); return true;
 }
 const histLimit=()=>store.server?4e6:store.mode==='local'?6e5:240000;
@@ -1194,19 +1223,19 @@ function inkHit(it,wx,wy,r){
 /* ---------- history ---------- */
 function pushHistory(bid){
   bid=bid||cur; histDirty.add(bid);
-  (hist[bid]=hist[bid]||[]).push(JSON.stringify(boards[bid].items));
+  (hist[bid]=hist[bid]||[]).push(histSnap(bid,boards[bid].items));
   if(hist[bid].length>120) hist[bid].shift();
   redo[bid]=[];
 }
 function undo(){
   const h=hist[cur]; if(!h||!h.length) return;
-  (redo[cur]=redo[cur]||[]).push(JSON.stringify(items()));
-  board().items=JSON.parse(h.pop()); sel.clear(); histDirty.add(cur); markDirty(); render();
+  (redo[cur]=redo[cur]||[]).push(histSnap(cur,items()));
+  board().items=snapItems(h.pop()); sel.clear(); histDirty.add(cur); markDirty(); render();
 }
 function redoIt(){
   const r=redo[cur]; if(!r||!r.length) return;
-  (hist[cur]=hist[cur]||[]).push(JSON.stringify(items()));
-  board().items=JSON.parse(r.pop()); sel.clear(); histDirty.add(cur); markDirty(); render();
+  (hist[cur]=hist[cur]||[]).push(histSnap(cur,items()));
+  board().items=snapItems(r.pop()); sel.clear(); histDirty.add(cur); markDirty(); render();
 }
 
 /* ---------- rendering ---------- */
@@ -1540,8 +1569,9 @@ function renderInk(list){
       g.dataset.k=key;
       g.innerHTML=partsSVG(p.parts,col,it.id)+`<path class="hit" stroke-linecap="round" d="${p.hit}"/>`;
     }
-    g.setAttribute('opacity',(it.op??100)/100);
-    g.setAttribute('transform',`translate(${it.x} ${it.y}) scale(${it.w/(it.ow||1)} ${it.h/(it.oh||1)})`);
+    const op=(it.op??100)/100, tf=`translate(${it.x} ${it.y}) scale(${it.w/(it.ow||1)} ${it.h/(it.oh||1)})`;
+    if(g._op!==op){ g._op=op; g.setAttribute('opacity',op); }
+    if(g._tf!==tf){ g._tf=tf; g.setAttribute('transform',tf); }
     seen.add(it.id);
   }
   for(const [id,g] of inkEls) if(!seen.has(id)){ g.remove(); inkEls.delete(id); }
