@@ -22,6 +22,7 @@ const PORT = parseInt(process.env.PORT || '8080', 10);
 const HOST = process.env.HOST || '127.0.0.1';              // only reachable through the reverse proxy
 const DATA = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const PUBLIC = path.join(__dirname, 'public');
+const VERSION = (() => { try { return require('./package.json').version; } catch (e) { return ''; } })();
 const PASSWORD = process.env.APP_PASSWORD || '';
 const TRUST_PROXY = process.env.TRUST_PROXY !== '0';       // read the client IP / https from the proxy headers
 const SESSION_DAYS = parseInt(process.env.SESSION_DAYS || '30', 10);
@@ -205,7 +206,7 @@ async function handle(req, res) {
     if (!authed(req)) return send(res, 401, { error: 'login_required' });
   } else return send(res, 404, 'Nicht gefunden');
 
-  if (p === '/api/me' && m === 'GET') return send(res, 200, { ok: true });
+  if (p === '/api/me' && m === 'GET') return send(res, 200, { ok: true, version: VERSION });
 
   if (p === '/api/boards' && m === 'GET') {
     const names = (await fsp.readdir(BOARDS)).filter(n => n.endsWith('.json'));

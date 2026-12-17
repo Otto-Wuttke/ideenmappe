@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.0.12 Beta – 17. Dezember 2026
+
+- Versionsinfo unten in der Hilfe: Versionsnummer, Datum, wo gespeichert wird (eigener Server, Claude oder nur dieser Browser) und Lizenz. Der Server meldet seine Version mit; läuft dort eine neuere als die geöffnete Seite, erscheint ein Hinweis zum Neuladen.
+
 ## 1.0.11 Beta – 17. Dezember 2026
 
 - Zoomen und Verschieben mit vielen markierten Strichen ruckelt nicht mehr: Die Rahmen der markierten Objekte sind ein einziger SVG-Pfad statt je eines Kastens, werden beim Zoomen nicht neu gebaut, und bei großen Auswahlen folgen die Anfasser erst, wenn die Bewegung ruht. Die Auswahl wird nicht mehr für jedes Objekt einzeln in der ganzen Liste gesucht. Gemessen bei 1500 markierten Strichen: 60 Zoomschritte 10 s → 2,2 s, also so schnell wie ohne Auswahl.

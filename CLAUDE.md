@@ -15,7 +15,8 @@ Ideenmappe: Skizzen- und Ideen-App im Stil von Concepts. Der Besitzer arbeitet v
 ## Regeln
 - Datenformat der Boards rückwärtskompatibel halten: neue Felder optional, alte Boards müssen weiter laden.
 - Jede Änderung an `public/index.html` auch in der Claude-Version veröffentlichen, wenn die Session das Artifact-Tool hat (Slug `df992f2c-f09c-4de0-8561-31774ed9526b`).
-- Neue Versionen in `CHANGELOG.md` eintragen, Version in `package.json` erhöhen.
+- Neue Versionen in `CHANGELOG.md` eintragen, Version in `package.json` erhöhen und `APP_VERSION`/`APP_DATE` in `public/index.html` gleich mitziehen (steht in der Hilfe; der Server meldet seine Version über `api/me`, weicht sie ab, bittet die App ums Neuladen).
+- Auf dem VPS läuft die App in Docker: nach `git pull` immer `docker compose build && docker compose up -d`, sonst bleibt der alte Container.
 - Kleine Änderungen nur lokal committen und in der Claude-Version veröffentlichen. Nach GitHub pushen erst in größeren Abständen (mehrere Änderungen gesammelt) oder wenn der Besitzer es möchte.
 - Nichts aus `data/` oder `.env` committen.
 
