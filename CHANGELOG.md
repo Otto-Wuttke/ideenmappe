@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.14 Beta – 17. Dezember 2026
 
 - Neuer Umschalter im Werkzeugrad: **Handgezeichnet / Exakt**. „Exakt“ zeichnet Linien, Rechtecke, Ellipsen, Splines, Bögen und Lineal-Striche als saubere Konstruktionslinie – gleichmäßig dick, scharfe Ecken, bei jeder Zoomstufe gleich. Sind beim Umschalten Formen markiert, werden sie mit umgestellt. Freihandstriche bleiben immer handgezeichnet.
 
