@@ -165,7 +165,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .t-board .thumbs img{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--panel-2)}
 .t-board .thumbs span{flex:1;height:44px;border-radius:5px;border:1px dashed var(--rule)}
 
-.selbox{position:absolute;border-style:solid;border-color:var(--sel);pointer-events:none;transform-origin:50% 50%}
+.selbox{position:absolute;border-style:dashed;border-color:var(--sel);pointer-events:none;transform-origin:50% 50%}
 .handle.corner{border-color:var(--sel);background:var(--bg)}
 .selbox.gsel{border-style:dashed}
 .handle.corner[data-c=nw],.handle.corner[data-c=se]{cursor:nwse-resize}
@@ -751,6 +751,8 @@ const UNITS={px:'Pixel',mm:'Millimeter',cm:'Zentimeter',m:'Meter'};
 const DEFAULT_SCALE={ratio:1,unit:'mm',grid:20};
 function scaleOf(b){ b=b||boards[cur]; return Object.assign({},DEFAULT_SCALE,(b&&b.scale)||{}); }
 function gridPx(){ return Math.max(4,scaleOf().grid||20); }
+// snapping follows the lines you can see: zoomed far in, the grid shows fifths (and fifths of those), so snap to those too
+function snapPx(){ let s=gridPx()*view.z; while(s>60) s/=5; return Math.min(gridPx(),s/view.z); }
 // canvas px per 1 display unit
 function unitPx(sc){ sc=sc||scaleOf(); if(sc.unit==='px') return 1; return ({mm:1,cm:10,m:1000})[sc.unit]*(1/MM)/sc.ratio; }
 function fmtUnits(v,unit){
@@ -972,7 +974,7 @@ async function initStorage(){
 }
 /* ---------- own server (self-hosted): same interface as the Claude storage ---------- */
 // Version of this page – raise together with package.json (and CHANGELOG.md) for every release
-const APP_VERSION='1.0.12-beta', APP_DATE='17. Dezember 2026';
+const APP_VERSION='1.0.13-beta', APP_DATE='17. Dezember 2026';
 const fmtVer=v=>String(v||'').replace(/-beta$/i,' Beta');
 function verInfo(){
   const where=store.server?'eigener Server':store.mode==='db'?'in Claude':store.mode==='local'?'nur in diesem Browser':'–';
@@ -1121,7 +1123,7 @@ function applyView(){
   world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
   world.style.setProperty('--z',view.z);
   $('#zoomLabel').textContent=Math.round(view.z*100)+' %';
-  let s=gridPx()*view.z; while(s<9) s*=5; while(s>60) s/=5; // finer cells when zoomed far in
+  let s=gridPx()*view.z; while(s<9) s*=5; while(s>60) s/=5; // finer cells when zoomed far in (snapPx() uses the same steps)
   const g=prefs.grid;
   if(g==='dots'){
     vp.style.backgroundImage=`radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 1.4px)`;
@@ -1770,20 +1772,8 @@ function renderOverlay(){
   const z=view.z, list=items();
   let h='';
   const bw=1/z;
-  if(sel.size>1){
-    // many selected: all outlines as one SVG path that lives outside the overlay and is only rebuilt when the
-    // selection or its geometry changes – while zooming the browser just scales it, no repainting per step
-    const byId=new Map(list.map(i=>[i.id,i])); let sig=viewMoving?'':z+'|';
-    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(b) sig+=id+b.x+','+b.y+','+b.w+','+b.h+','+(it.rot||0)+';'; }
-    if(sig!==selManySig){ selManySig=sig; const pad=3/z; let d='';
-    const f=v=>Math.round(v*100)/100;
-    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(!b) continue;
-      const x0=b.x-pad,y0=b.y-pad,x1=b.x+b.w+pad,y1=b.y+b.h+pad;
-      if(it.rot){ const c=ctrOf(b); const q=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>rotPt(x,y,c.x,c.y,it.rot)); d+=`M${f(q[0].x)} ${f(q[0].y)}L${f(q[1].x)} ${f(q[1].y)}L${f(q[2].x)} ${f(q[2].y)}L${f(q[3].x)} ${f(q[3].y)}Z`; }
-      else d+=`M${f(x0)} ${f(y0)}H${f(x1)}V${f(y1)}H${f(x0)}Z`;
-    }
-    selManyEl().firstChild.setAttribute('d',d); }
-  }else if(selManySig){ selManySig=''; selManyEl().firstChild.setAttribute('d',''); }
+  // several selected: only the one frame around all of them (below), no outline per object
+  if(selManySig){ selManySig=''; selManyEl().firstChild.setAttribute('d',''); }
   for(const id of (sel.size===1?sel:[])){
     const it=list.find(i=>i.id===id); const b=geo(it); if(!b) continue;
     const pad=3/z;
@@ -1840,7 +1830,7 @@ function renderOverlay(){
     const w=parseFloat(el.style.width)||1, hh=parseFloat(el.style.height)||1, round=!el.classList.contains('selbox')&&!el.classList.contains('corner');
     const r=round?Math.min(w,hh)/2:(el.classList.contains('selbox')?3/z:2/z);
     el.style.borderWidth='0';
-    el.insertAdjacentHTML('afterbegin',`<svg class="frm" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true"><rect x="${bw/2}" y="${bw/2}" width="${Math.max(0,w-bw)}" height="${Math.max(0,hh-bw)}" rx="${Math.max(0,r-bw/2)}" fill="none" stroke="var(${el.classList.contains('lead')?'--accent':'--sel'})" stroke-width="${bw}"${el.classList.contains("gsel")?` stroke-dasharray="${4/z} ${3/z}"`:''}/></svg>`);
+    el.insertAdjacentHTML('afterbegin',`<svg class="frm" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true"><rect x="${bw/2}" y="${bw/2}" width="${Math.max(0,w-bw)}" height="${Math.max(0,hh-bw)}" rx="${Math.max(0,r-bw/2)}" fill="none" stroke="var(${el.classList.contains('lead')?'--accent':'--sel'})" stroke-width="${bw}"${el.classList.contains("selbox")?` stroke-dasharray="${4/z} ${3/z}"`:''}/></svg>`);
   });
   overlay.querySelectorAll('.handle.link,.handle.leadend').forEach(el=>el.style.borderWidth='0');
 }
@@ -2145,7 +2135,7 @@ function addItem(it,edit){
 }
 function createAt(kind,x,y,w,h){
   const snap=prefs.grid==='grid';
-  const S=v=>snap?Math.round(v/gridPx())*gridPx():v;
+  const g=snapPx(), S=v=>snap?Math.round(v/g)*g:v;
   if(kind==='text') return addItem({id:nid('t'),type:'text',x:S(x),y:S(y-14),w:Math.max(w||0,280),fs:18,color:'graphite',text:''},true);
   if(kind==='note'){w=w||240; return addItem({id:nid('n'),type:'note',x:S(w>40&&h?x:x-w/2),y:S(h?y:y-40),w:Math.max(120,w),color:'amber',text:''},true);}
   if(kind==='shape'){const big=w&&h&&w>12&&h>12; w=big?w:160; h=big?h:80; return addItem({id:nid('s'),type:'shape',shape:'rect',x:S(big?x:x-w/2),y:S(big?y:y-h/2),w:S(w)||w,h:S(h)||h,color:'graphite',text:''},true);}
@@ -2551,7 +2541,7 @@ vp.addEventListener('pointermove',e=>{
       const K=rotPt(C0.x+sx*o.w/2,C0.y+sy*o.h/2,C0.x,C0.y,a);            // grabbed corner at the start
       const P={x:K.x+(w.x-action.w0.x),y:K.y+(w.y-action.w0.y)}, d=rotPt(P.x,P.y,A.x,A.y,-a);
       let nw=Math.max(it.type==='text'?60:24,sx*(d.x-A.x)), nh=Math.max(it.type==='ink'?4:24,sy*(d.y-A.y));
-      if(prefs.grid==='grid'&&it.type==='shape'&&!a&&k==='se'){nw=Math.max(gridPx(),Math.round((it.x+nw)/gridPx())*gridPx()-it.x);nh=Math.max(gridPx(),Math.round((it.y+nh)/gridPx())*gridPx()-it.y);}
+      if(prefs.grid==='grid'&&it.type==='shape'&&!a&&k==='se'){const g=snapPx();nw=Math.max(g,Math.round((it.x+nw)/g)*g-it.x);nh=Math.max(g,Math.round((it.y+nh)/g)*g-it.y);}
       if(it.type==='pdf'||((it.type==='image'||it.type==='ink')&&!e.shiftKey)){ // keep proportions: project onto the diagonal
         const kk=Math.max((it.type==='pdf'?80:8)/o.w,(nw*o.w+nh*o.h)/(o.w*o.w+o.h*o.h)); nw=o.w*kk; nh=o.h*kk;
       }
@@ -2653,7 +2643,7 @@ function endPointer(e,cancelled){
     case 'move':
       vp.classList.remove('copying');
       if(a.moved){
-        if(prefs.grid==='grid') a.movers.forEach(m=>{ if(m.i.type!=='ink'){m.i.x=Math.round(m.i.x/gridPx())*gridPx();m.i.y=Math.round(m.i.y/gridPx())*gridPx();} });
+        if(prefs.grid==='grid'){ const g=snapPx(); a.movers.forEach(m=>{ if(m.i.type!=='ink'){m.i.x=Math.round(m.i.x/g)*g;m.i.y=Math.round(m.i.y/g)*g;} }); }
         // a sketch, text or note dragged onto or off a PDF page / image is pinned or released
         const movedHosts=new Set(a.movers.filter(m=>HOSTS.has(m.i.type)).map(m=>m.i.id));
         a.movers.forEach(m=>{ if(PINNABLE.has(m.i.type)&&!(m.i.att&&movedHosts.has(m.i.att))) attach(m.i); });
@@ -2746,7 +2736,7 @@ function showMeasure(txt,cx,cy){
   const x=Math.min(innerWidth-m.offsetWidth-8,cx+18), y=Math.max(8,cy-42);
   m.style.left=x+'px'; m.style.top=y+'px';
 }
-function snapGrid(p){ return prefs.grid==='grid'?{x:Math.round(p.x/gridPx())*gridPx(),y:Math.round(p.y/gridPx())*gridPx()}:p; }
+function snapGrid(p){ if(prefs.grid!=='grid') return p; const g=snapPx(); return {x:Math.round(p.x/g)*g,y:Math.round(p.y/g)*g}; }
 // Perfect geometry for the guides. Returns {pts, label}
 function genGuide(kind,s,e,shift){
   s=snapGrid(s); e=snapGrid(e);
@@ -3261,7 +3251,7 @@ function slopPassed(a,e,w){
   a.slopOK=true; a.w0=w; return true; // start moving from here
 }
 function moveLehre(e,w){
-  const a=action, min=6/view.z, half=gridPx()/2, snapR=r=>prefs.grid==='grid'?Math.max(half,Math.round(r/half)*half):r;
+  const a=action, min=6/view.z, half=snapPx()/2, snapR=r=>prefs.grid==='grid'?Math.max(half,Math.round(r/half)*half):r;
   if(a.slop&&!slopPassed(a,e,w)) return;
   if(a.type==='lehreMove'){
     lehre.x=a.l0.x+(w.x-a.w0.x); lehre.y=a.l0.y+(w.y-a.w0.y); renderLehre(); return; // moves freely, like the ruler
