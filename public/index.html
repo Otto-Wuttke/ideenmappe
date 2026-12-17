@@ -172,6 +172,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .handle.corner[data-c=ne],.handle.corner[data-c=sw]{cursor:nesw-resize}
 .handle.rot{border-radius:50%;border-color:var(--sel);background:var(--bg);cursor:grab;display:grid;place-items:center}
 .handle.rot svg.rico{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #overlay svg.frm{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .handle{position:absolute;background:var(--bg);border-style:solid;border-color:var(--accent);pointer-events:auto;touch-action:none}
 .handle.resize{cursor:nwse-resize}
@@ -1089,7 +1090,7 @@ function seedDemo(){
 }
 
 /* ---------- view ---------- */
-let sharpT=null;
+let sharpT=null, viewMoving=false;
 // brush sizes 0.05 … 80, rounded to two significant digits below 10
 const roundSize=v=>{ v=clamp(v,0.05,80); return v<1?Math.round(v*100)/100:v<10?Math.round(v*10)/10:Math.round(v); };
 const fmtSize=v=>(v<1?Math.round(v*100)/100:v<10?Math.round(v*10)/10:Math.round(v)).toLocaleString('de-DE');
@@ -1098,7 +1099,8 @@ function applyView(){
   // Fast bitmap scaling only while the view is moving; afterwards the browser redraws everything sharp at the current zoom.
   world.style.willChange='transform';
   clearTimeout(sharpT);
-  sharpT=setTimeout(()=>{ world.style.willChange='auto'; if(boards[cur]) items().forEach(i=>{ if(i.type==='pdf'){ const el=els.get(i.id); if(el) drawPdf(i,el); } }); },160);
+  viewMoving=true;
+  sharpT=setTimeout(()=>{ world.style.willChange='auto'; viewMoving=false; if(sel.size>1) overlaySoon(); if(boards[cur]) items().forEach(i=>{ if(i.type==='pdf'){ const el=els.get(i.id); if(el) drawPdf(i,el); } }); },160);
   world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
   world.style.setProperty('--z',view.z);
   $('#zoomLabel').textContent=Math.round(view.z*100)+' %';
@@ -1115,7 +1117,7 @@ function applyView(){
     const px=view.x%S, py=view.y%S, qx=view.x%s, qy=view.y%s;
     vp.style.backgroundPosition=`${px}px ${py}px,${px}px ${py}px,${qx}px ${qy}px,${qx}px ${qy}px`;
   }else{ vp.style.backgroundImage='none'; }
-  if(sel.size) renderOverlay();
+  if(sel.size) overlaySoon();
   if(activePdf) renderPager();
   if(ruler.on) renderRuler();
   if(lehre.on) renderLehre();
@@ -1742,11 +1744,30 @@ function toggleXform(force){
   renderOverlay(); renderCtx();
 }
 const xform={id:null,mode:'scale'}; // single selection: corner handles scale or turn
+let ovRaf=0, selManySig='', selManyE=null;
+function selManyEl(){ if(!selManyE){ selManyE=document.createElementNS('http://www.w3.org/2000/svg','svg'); selManyE.setAttribute('class','selmany'); selManyE.setAttribute('aria-hidden','true');
+  selManyE.innerHTML='<path fill="none" stroke="var(--sel)" stroke-width="1" vector-effect="non-scaling-stroke"/>'; overlay.before(selManyE); } return selManyE; }
+function overlaySoon(){ if(ovRaf) return; if(viewMoving&&sel.size>=40) return; // big selection: handles follow after the zoom/pan has settled (sharpT), otherwise every step repaints all outlines
+  ovRaf=requestAnimationFrame(()=>{ ovRaf=0; if(sel.size) renderOverlay(); }); }
 function renderOverlay(){
   const z=view.z, list=items();
   let h='';
   const bw=1/z;
-  for(const id of sel){
+  if(sel.size>1){
+    // many selected: all outlines as one SVG path that lives outside the overlay and is only rebuilt when the
+    // selection or its geometry changes – while zooming the browser just scales it, no repainting per step
+    const byId=new Map(list.map(i=>[i.id,i])); let sig=viewMoving?'':z+'|';
+    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(b) sig+=id+b.x+','+b.y+','+b.w+','+b.h+','+(it.rot||0)+';'; }
+    if(sig!==selManySig){ selManySig=sig; const pad=3/z; let d='';
+    const f=v=>Math.round(v*100)/100;
+    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(!b) continue;
+      const x0=b.x-pad,y0=b.y-pad,x1=b.x+b.w+pad,y1=b.y+b.h+pad;
+      if(it.rot){ const c=ctrOf(b); const q=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>rotPt(x,y,c.x,c.y,it.rot)); d+=`M${f(q[0].x)} ${f(q[0].y)}L${f(q[1].x)} ${f(q[1].y)}L${f(q[2].x)} ${f(q[2].y)}L${f(q[3].x)} ${f(q[3].y)}Z`; }
+      else d+=`M${f(x0)} ${f(y0)}H${f(x1)}V${f(y1)}H${f(x0)}Z`;
+    }
+    selManyEl().firstChild.setAttribute('d',d); }
+  }else if(selManySig){ selManySig=''; selManyEl().firstChild.setAttribute('d',''); }
+  for(const id of (sel.size===1?sel:[])){
     const it=list.find(i=>i.id===id); const b=geo(it); if(!b) continue;
     const pad=3/z;
     h+=`<div class="selbox" style="left:0;top:0;width:${b.w+pad*2}px;height:${b.h+pad*2}px;border-width:${bw}px;border-radius:${3/z}px;transform:translate(${b.x-pad}px,${b.y-pad}px)${it.rot?` rotate(${it.rot}rad)`:''}"></div>`;
@@ -1845,7 +1866,7 @@ function enterBoard(id,initial){
 }
 
 /* ---------- context bar ---------- */
-function selItems(){const l=items();return [...sel].map(id=>l.find(i=>i.id===id)).filter(Boolean);}
+function selItems(){const l=items(); if(sel.size<8) return [...sel].map(id=>l.find(i=>i.id===id)).filter(Boolean); const m=new Map(l.map(i=>[i.id,i])); return [...sel].map(id=>m.get(id)).filter(Boolean);}
 function listBtns(){
   let h='';
   { const LI=(d)=>`<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" fill="currentColor">${d}</svg>`;
