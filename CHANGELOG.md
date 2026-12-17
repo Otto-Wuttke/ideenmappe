@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.12 Beta – 17. Dezember 2026
 
 - Versionsinfo unten in der Hilfe: Versionsnummer, Datum, wo gespeichert wird (eigener Server, Claude oder nur dieser Browser) und Lizenz. Der Server meldet seine Version mit; läuft dort eine neuere als die geöffnete Seite, erscheint ein Hinweis zum Neuladen.
 
