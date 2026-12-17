@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Zoomen und Verschieben mit vielen markierten Strichen ruckelt nicht mehr: Die Rahmen der markierten Objekte sind ein einziger SVG-Pfad statt je eines Kastens, werden beim Zoomen nicht neu gebaut, und bei großen Auswahlen folgen die Anfasser erst, wenn die Bewegung ruht. Die Auswahl wird nicht mehr für jedes Objekt einzeln in der ganzen Liste gesucht. Gemessen bei 1500 markierten Strichen: 60 Zoomschritte 10 s → 2,2 s, also so schnell wie ohne Auswahl.
+
 ## 1.0.10 Beta – 15. Dezember 2026
 
 - Schneller bei vielen Strichen: Der Rückgängig-Verlauf hielt bis zu 120 vollständige Kopien des Boards im Speicher und hat sie nach jedem Strich alle neu durchgerechnet (bei 1500 Strichen rund 7 Sekunden und 200 MB). Jetzt teilen sich die Schritte alles Unveränderte – etwa 2 MB, gespeichert wird in rund 30 ms. Gespeicherte Verläufe bleiben gültig.
