@@ -326,6 +326,8 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
 .whRuler{height:30px;border:1px solid var(--rule);background:var(--panel-2);border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted)}
 .whRuler[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .whRow{display:flex;gap:6px}
+.whExact{display:flex}
+.whExact button{flex:1;font-size:12.5px}
 .whRow .whRuler{flex:1;min-width:0;font-size:12.5px;padding:0 2px;white-space:nowrap}
 #whPersp[aria-pressed="true"]{border-color:#79B8F2;color:#79B8F2}
 #colorFan{position:fixed;left:calc(14px + var(--sal));bottom:calc(78px + var(--sab));z-index:26;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:10px 12px 12px;box-shadow:0 16px 44px -14px rgba(0,0,0,.8);display:none;flex-direction:column;gap:10px;user-select:none;-webkit-user-select:none}
@@ -505,6 +507,7 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
     <button data-guide="ellipse" title="Ellipse mit Maßen (⇧ = Kreis)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="5.5"/></svg><span>Ellipse</span></button>
     <button data-guide="spline" title="Spline: Punkte antippen. Letzten Punkt nochmal antippen oder Enter = fertig, ersten Punkt antippen = geschlossen. Nochmal auf diesen Knopf: durch die Punkte ↔ gemittelt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17C6 8 10 6 12 12s6 4 8.5-5"/><circle class="sd" cx="3.5" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle class="sd" cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle class="sd" cx="20.5" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg><span>Spline</span></button>
   </div>
+  <div class="seg whExact" id="exSeg" role="radiogroup" aria-label="Formen zeichnen"><button data-v="0" title="Linien, Formen, Splines und Bögen mit leicht gezeichnetem Strich">Handgezeichnet</button><button data-v="1" title="Linien, Formen, Splines und Bögen als exakte Konstruktionslinie: gleichmäßig dick, scharfe Ecken">Exakt</button></div>
   <div class="whRow"><button id="whRuler" class="whRuler" aria-pressed="false" title="Lineal ein/aus (L)">Lineal</button><button id="whLehre" class="whRuler" aria-pressed="false" title="Bogenlehre ein/aus (K)">Bogenlehre</button><button id="whPersp" class="whRuler" aria-pressed="false" title="Perspektiv-Raster für dieses Board">Perspektive</button></div>
 </div>
 <div id="colorFan" role="dialog" aria-labelledby="cfTitle">
@@ -1429,6 +1432,13 @@ function strokeParts(it){
     if(it.arrow==='end'||it.arrow==='both') P=cut(P);
     if(it.arrow==='start'||it.arrow==='both') P=cut(P.slice().reverse()).reverse();
   }
+  // exact construction lines (it.ex): a clean vector line of even width with sharp corners – looks the same at any zoom
+  if(it.ex&&P.length>1){
+    const f=v=>Math.round(v*1000)/1000, A=P[0], Z=P[P.length-1], closed=!it.arrow&&P.length>3&&Math.hypot(A[0]-Z[0],A[1]-Z[1])<s*0.05;
+    let d='M'+f(A[0])+' '+f(A[1]);
+    for(let i=1;i<(closed?P.length-1:P.length);i++) d+='L'+f(P[i][0])+' '+f(P[i][1]);
+    const parts=[{d:d+(closed?'Z':''),w:s,cap:'round',join:'miter'}]; parts.push(...heads); return parts;
+  }
   const outline=(Q,size,extra)=>freehand?{d:outlineD(freehand(Q,Object.assign(fhOpts({...it,size},!it.live),extra||{}))),fill:true}:{d:polyD(Q),w:size,cap:'round'};
   const parts=[];
   if(st==='solid') parts.push(outline(P,s));
@@ -1528,8 +1538,8 @@ function strokeParts(it){
 let inkSeq=0;
 function inkParts(it){
   let c=inkCache.get(it.id);
-  if(c&&c.v===fhVer&&c.pts===it.pts&&c.ar===(it.arrow||'')+(it.ahead||'')) return c; // new points (turned, undone) → shape again
-  c={v:fhVer,k:++inkSeq,pts:it.pts,ar:(it.arrow||'')+(it.ahead||''),parts:strokeParts(it),hit:polyD(it.pts)};
+  if(c&&c.v===fhVer&&c.pts===it.pts&&c.ar===(it.arrow||'')+(it.ahead||'')+(it.ex?'x':'')) return c; // new points (turned, undone) → shape again
+  c={v:fhVer,k:++inkSeq,pts:it.pts,ar:(it.arrow||'')+(it.ahead||'')+(it.ex?'x':''),parts:strokeParts(it),hit:polyD(it.pts)};
   inkCache.set(it.id,c); return c;
 }
 // watercolour: filter (ragged edge, grain, mottled pigment, dark outer rim) + mask (dry bristle streaks)
@@ -1576,7 +1586,7 @@ function partsSVGplain(parts,col,uid){
     if(p.clip){ const cid=`cp-${uid}-${i}`; pre=`<clipPath id="${cid}"><path d="${p.clip}"/></clipPath>`; clip=` clip-path="url(#${cid})"`; }
     const op=p.op!=null?` opacity="${p.op}"`:'';
     if(p.fill) return pre+`<path d="${p.d}" fill="${col}"${op}${clip}/>`;
-    return pre+`<path d="${p.d}" fill="none" stroke="${col}" stroke-width="${p.w}" stroke-linecap="${p.cap||'round'}" stroke-linejoin="round"${p.dash?` stroke-dasharray="${p.dash.join(' ')}"`:''}${op}${clip}/>`;
+    return pre+`<path d="${p.d}" fill="none" stroke="${col}" stroke-width="${p.w}" stroke-linecap="${p.cap||'round'}" stroke-linejoin="${p.join||'round'}"${p.join==='miter'?' stroke-miterlimit="8"':''}${p.dash?` stroke-dasharray="${p.dash.join(' ')}"`:''}${op}${clip}/>`;
   }).join('');
 }
 function renderInk(list){
@@ -2854,6 +2864,7 @@ function drawTmp(a=action){
   const b=B(), col=inkColor(b.color);
   const fake={pts:a.pts,size:b.size,pen:!!(a.pen||a.geo),brush:prefs.brush,sm:b.sm,geo:!!a.geo,seed:a.seed||7};
   if(a.fv===2&&!a.geo){ fake.fv=2; fake.live=true; }
+  if(fake.geo&&prefs.exact) fake.ex=1;
   tmpInk.setAttribute('opacity',b.op/100);
   tmpInk.innerHTML=partsSVG(strokeParts(fake),col,'tmp');
 }
@@ -2980,7 +2991,7 @@ function finishStroke(a){
 }
 function commitInk(out,a){
   const b=B();
-  const it=mkInk(out,b.color,b.size); it.pen=a.pen||!!a.geo; it.brush=prefs.brush; it.op=b.op; it.sm=b.sm; it.seed=a.seed??((Math.random()*4294967295)>>>0); if(a.geo) it.geo=true; else if(a.fv===2) it.fv=2;
+  const it=mkInk(out,b.color,b.size); it.pen=a.pen||!!a.geo; it.brush=prefs.brush; it.op=b.op; it.sm=b.sm; it.seed=a.seed??((Math.random()*4294967295)>>>0); if(a.geo){ it.geo=true; if(prefs.exact) it.ex=1; } else if(a.fv===2) it.fv=2;
   attach(it);
   pushHistory(); items().push(it); markDirty(); render();
 }
@@ -3750,7 +3761,7 @@ async function drawInkTo(g,it){
     g.globalAlpha=base*(pt.op??1);
     const path=new Path2D(pt.d);
     if(pt.fill){ g.fillStyle=col; g.fill(path); }
-    else{ g.strokeStyle=col; g.lineWidth=pt.w; g.lineCap=pt.cap||'round'; g.lineJoin='round'; g.setLineDash(pt.dash||[]); g.stroke(path); }
+    else{ g.strokeStyle=col; g.lineWidth=pt.w; g.lineCap=pt.cap||'round'; g.lineJoin=pt.join||'round'; g.miterLimit=8; g.setLineDash(pt.dash||[]); g.stroke(path); }
     g.restore();
   }
   g.restore();
@@ -4273,6 +4284,10 @@ $('#whGuides').addEventListener('click',e=>{
   if(tool!=='pen') setTool('pen'); else renderWheel();
 });
 $('#whRuler').onclick=()=>toggleRuler();
+function syncExact(){ document.querySelectorAll('#exSeg button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v==='1')===!!prefs.exact))); }
+document.querySelectorAll('#exSeg button').forEach(x=>x.onclick=()=>{ prefs.exact=x.dataset.v==='1'; savePrefs(); syncExact();
+  if(sel.size&&selItems().some(i=>i.type==='ink'&&i.geo)){ pushHistory(); selItems().forEach(i=>{ if(i.type==='ink'&&i.geo){ if(prefs.exact) i.ex=1; else delete i.ex; } }); markDirty(); render(); } });
+syncExact();
 $('#whLehre').onclick=()=>toggleLehre();
 $('#whMin').onclick=()=>setWheel('closed');
 wheelMini.onclick=()=>setWheel('open');
