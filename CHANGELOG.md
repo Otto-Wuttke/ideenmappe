@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Auswahlrahmen einheitlich: immer dünn gestrichelt, ob ein Objekt oder mehrere markiert sind. Bei mehreren Objekten erscheint nur noch der gemeinsame Rahmen um alle, ohne Einzelrahmen.
 - Raster-Modus: Beim Hineinzoomen zeigt das Raster feinere Linien (ab etwa 300 % ein Fünftel des Abstands). Eingerastet wurde aber weiter nur auf das grobe Raster, also auf jede fünfte sichtbare Linie – Bilder und Texte sprangen dadurch sichtbar. Jetzt rasten Verschieben, Neuanlegen, Formen, Spline-Punkte und Bogenlehre immer auf die Linien ein, die gerade zu sehen sind.
 
 ## 1.0.12 Beta – 17. Dezember 2026

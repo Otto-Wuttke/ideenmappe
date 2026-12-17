@@ -165,7 +165,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .t-board .thumbs img{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--panel-2)}
 .t-board .thumbs span{flex:1;height:44px;border-radius:5px;border:1px dashed var(--rule)}
 
-.selbox{position:absolute;border-style:solid;border-color:var(--sel);pointer-events:none;transform-origin:50% 50%}
+.selbox{position:absolute;border-style:dashed;border-color:var(--sel);pointer-events:none;transform-origin:50% 50%}
 .handle.corner{border-color:var(--sel);background:var(--bg)}
 .selbox.gsel{border-style:dashed}
 .handle.corner[data-c=nw],.handle.corner[data-c=se]{cursor:nwse-resize}
@@ -1772,20 +1772,8 @@ function renderOverlay(){
   const z=view.z, list=items();
   let h='';
   const bw=1/z;
-  if(sel.size>1){
-    // many selected: all outlines as one SVG path that lives outside the overlay and is only rebuilt when the
-    // selection or its geometry changes – while zooming the browser just scales it, no repainting per step
-    const byId=new Map(list.map(i=>[i.id,i])); let sig=viewMoving?'':z+'|';
-    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(b) sig+=id+b.x+','+b.y+','+b.w+','+b.h+','+(it.rot||0)+';'; }
-    if(sig!==selManySig){ selManySig=sig; const pad=3/z; let d='';
-    const f=v=>Math.round(v*100)/100;
-    for(const id of sel){ const it=byId.get(id); const b=it&&geo(it); if(!b) continue;
-      const x0=b.x-pad,y0=b.y-pad,x1=b.x+b.w+pad,y1=b.y+b.h+pad;
-      if(it.rot){ const c=ctrOf(b); const q=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>rotPt(x,y,c.x,c.y,it.rot)); d+=`M${f(q[0].x)} ${f(q[0].y)}L${f(q[1].x)} ${f(q[1].y)}L${f(q[2].x)} ${f(q[2].y)}L${f(q[3].x)} ${f(q[3].y)}Z`; }
-      else d+=`M${f(x0)} ${f(y0)}H${f(x1)}V${f(y1)}H${f(x0)}Z`;
-    }
-    selManyEl().firstChild.setAttribute('d',d); }
-  }else if(selManySig){ selManySig=''; selManyEl().firstChild.setAttribute('d',''); }
+  // several selected: only the one frame around all of them (below), no outline per object
+  if(selManySig){ selManySig=''; selManyEl().firstChild.setAttribute('d',''); }
   for(const id of (sel.size===1?sel:[])){
     const it=list.find(i=>i.id===id); const b=geo(it); if(!b) continue;
     const pad=3/z;
@@ -1842,7 +1830,7 @@ function renderOverlay(){
     const w=parseFloat(el.style.width)||1, hh=parseFloat(el.style.height)||1, round=!el.classList.contains('selbox')&&!el.classList.contains('corner');
     const r=round?Math.min(w,hh)/2:(el.classList.contains('selbox')?3/z:2/z);
     el.style.borderWidth='0';
-    el.insertAdjacentHTML('afterbegin',`<svg class="frm" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true"><rect x="${bw/2}" y="${bw/2}" width="${Math.max(0,w-bw)}" height="${Math.max(0,hh-bw)}" rx="${Math.max(0,r-bw/2)}" fill="none" stroke="var(${el.classList.contains('lead')?'--accent':'--sel'})" stroke-width="${bw}"${el.classList.contains("gsel")?` stroke-dasharray="${4/z} ${3/z}"`:''}/></svg>`);
+    el.insertAdjacentHTML('afterbegin',`<svg class="frm" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true"><rect x="${bw/2}" y="${bw/2}" width="${Math.max(0,w-bw)}" height="${Math.max(0,hh-bw)}" rx="${Math.max(0,r-bw/2)}" fill="none" stroke="var(${el.classList.contains('lead')?'--accent':'--sel'})" stroke-width="${bw}"${el.classList.contains("selbox")?` stroke-dasharray="${4/z} ${3/z}"`:''}/></svg>`);
   });
   overlay.querySelectorAll('.handle.link,.handle.leadend').forEach(el=>el.style.borderWidth='0');
 }
