@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Raster-Modus: Beim Hineinzoomen zeigt das Raster feinere Linien (ab etwa 300 % ein Fünftel des Abstands). Eingerastet wurde aber weiter nur auf das grobe Raster, also auf jede fünfte sichtbare Linie – Bilder und Texte sprangen dadurch sichtbar. Jetzt rasten Verschieben, Neuanlegen, Formen, Spline-Punkte und Bogenlehre immer auf die Linien ein, die gerade zu sehen sind.
+
 ## 1.0.12 Beta – 17. Dezember 2026
 
 - Versionsinfo unten in der Hilfe: Versionsnummer, Datum, wo gespeichert wird (eigener Server, Claude oder nur dieser Browser) und Lizenz. Der Server meldet seine Version mit; läuft dort eine neuere als die geöffnete Seite, erscheint ein Hinweis zum Neuladen.
