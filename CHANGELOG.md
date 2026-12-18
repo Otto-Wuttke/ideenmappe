@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.15 Beta – 18. Dezember 2026
 
 - Objekte kopieren und in ein anderes Board einfügen: ⌘C/⌘X/⌘V (Strg am PC) oder am iPad „Kopieren“ in der Leiste und im Ziel-Board der Einfügen-Knopf → „… kopierte Objekte einfügen“. Verbindungen, Führungslinien und angeheftete Skizzen kommen mit; im anderen Board landet die Kopie in der Bildmitte, im selben Board leicht versetzt. Die Ablage bleibt auch nach dem Neuladen erhalten.
 
