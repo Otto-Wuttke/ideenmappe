@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Objekte kopieren und in ein anderes Board einfügen: ⌘C/⌘X/⌘V (Strg am PC) oder am iPad „Kopieren“ in der Leiste und im Ziel-Board der Einfügen-Knopf → „… kopierte Objekte einfügen“. Verbindungen, Führungslinien und angeheftete Skizzen kommen mit; im anderen Board landet die Kopie in der Bildmitte, im selben Board leicht versetzt. Die Ablage bleibt auch nach dem Neuladen erhalten.
+
 ## 1.0.14 Beta – 17. Dezember 2026
 
 - Neuer Umschalter im Werkzeugrad: **Handgezeichnet / Exakt**. „Exakt“ zeichnet Linien, Rechtecke, Ellipsen, Splines, Bögen und Lineal-Striche als saubere Konstruktionslinie – gleichmäßig dick, scharfe Ecken, bei jeder Zoomstufe gleich. Sind beim Umschalten Formen markiert, werden sie mit umgestellt. Freihandstriche bleiben immer handgezeichnet.

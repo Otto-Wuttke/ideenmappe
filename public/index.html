@@ -246,6 +246,7 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
 
 #pastePad{position:fixed;left:50%;bottom:calc(76px + var(--sab));transform:translateX(-50%);z-index:25;width:min(380px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:10px 12px 12px;box-shadow:0 14px 40px -12px rgba(0,0,0,.75);display:none;flex-direction:column;gap:8px}
 #pastePad.show{display:flex}
+#pastePad .padObj{width:100%;height:40px;margin:10px 0 2px;border:1px solid var(--accent);color:var(--accent);border-radius:10px;background:var(--accent-soft);font-size:14px;cursor:pointer}
 #pastePad .padHead{display:flex;align-items:center;justify-content:space-between;font-size:14px}
 #padField{min-height:84px;border:1.5px dashed var(--accent);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;padding:10px;outline:none;-webkit-user-select:text;user-select:text;overflow:hidden;max-height:120px}
 #padField:empty::before{content:attr(data-ph)}
@@ -536,6 +537,7 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
 </div>
 <div id="pastePad" role="dialog" aria-labelledby="padTitle">
   <div class="padHead"><strong id="padTitle">Aus der Zwischenablage einfügen</strong><button class="ib" id="padClose" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <button class="tb padObj" id="padObj" hidden></button>
   <div id="padField" contenteditable="true" inputmode="none" aria-label="Einfügefeld" data-ph="Hier tippen und „Einsetzen“ wählen"></div>
   <p>Auf dem iPad: ins Feld tippen, dann <b>Einsetzen</b>. Am Rechner: <b>⌘V</b> bzw. <b>Strg+V</b> drücken, solange dieses Feld offen ist.</p>
 </div>
@@ -616,6 +618,7 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
       <h3>Bearbeiten</h3>
       <dt>⌘Z · ⇧⌘Z</dt><dd>Rückgängig, wiederholen</dd>
       <dt>⌘D · Entf</dt><dd>Duplizieren, löschen</dd>
+      <dt>⌘C · ⌘X · ⌘V</dt><dd>Kopieren, ausschneiden, einfügen – auch in ein anderes Board. Am iPad: „Kopieren“ in der Leiste, dann im Ziel-Board Einfügen-Knopf → „… kopierte Objekte einfügen“</dd>
       <dt>Strg/⌘/⌥ + Ziehen</dt><dd>Kopie herausziehen</dd>
       <dt>Textbox: Griff links</dt><dd>Führungslinie zu einem Objekt ziehen</dd>
       <dt>G</dt><dd>Punkte → Raster mit Einrasten (20 px) → leer</dd>
@@ -1971,7 +1974,7 @@ function renderCtx(){
     if(s[0].rot) h+=`<button class="tb" data-act="rot0" title="Drehung zurücksetzen">0°</button>`;
     h+='<div class="vsep"></div>';
   }
-  if(!types.has('link')||types.size>1) h+='<button class="tb" data-act="dup">Duplizieren</button><button class="tb" data-act="front">Nach vorn</button><button class="tb" data-act="back">Nach hinten</button>';
+  if(!types.has('link')||types.size>1) h+='<button class="tb" data-act="copy" title="Kopieren (⌘C) – auch in ein anderes Board einfügen">Kopieren</button><button class="tb" data-act="dup">Duplizieren</button><button class="tb" data-act="front">Nach vorn</button><button class="tb" data-act="back">Nach hinten</button>';
   h+='<button class="tb danger" data-act="del">Löschen</button>';
   bar.innerHTML=h; bar.classList.add('show');
 }
@@ -2031,6 +2034,7 @@ $('#ctx').addEventListener('click',e=>{
   else if(a==='rename'){startEdit(s[0].id);return;}
   else if(a==='edit'){startEdit(s[0].id);return;}
   else if(a==='dup'){duplicate();return;}
+  else if(a==='copy'){ if(copyObjects(false)&&navigator.clipboard&&navigator.clipboard.writeText){ const m=objClip.marker; navigator.clipboard.writeText(m).then(()=>{ if(objClip&&objClip.marker===m) objClip.sys=true; }).catch(()=>{}); } return; }
   else if(a==='front'||a==='back'){pushHistory();const l=items();const m=l.filter(i=>sel.has(i.id)),r=l.filter(i=>!sel.has(i.id));board().items=a==='front'?r.concat(m):m.concat(r);}
   else if(a==='del'){deleteSel();return;}
   markDirty(); render();
@@ -2179,6 +2183,53 @@ function copySelection(dx,dy){
   board().items.push(...out); sel=new Set(out.filter(i=>i.type!=='link').map(i=>i.id)); markDirty();
   return out;
 }
+/* ---------- copy & paste of objects, also into another board ----------
+   ⌘C/⌘X/⌘V (Strg) or „Kopieren“ in the bar and „Einfügen“ in the paste panel. The objects are kept here and in
+   localStorage; the system clipboard only gets a short marker text, so ⌘V knows the objects are still the latest copy. */
+let objClip=null;
+try{ const r=localStorage.getItem('ideenmappe:ablage'); if(r) objClip=JSON.parse(r); }catch(e){}
+function collectSel(){
+  const s=selItems().filter(i=>i.type!=='link'); if(!s.length) return null;
+  const ids=new Set(s.map(i=>i.id)), list=items(), byId=new Map(list.map(i=>[i.id,i]));
+  list.forEach(k=>{ if(isPinned(k)&&ids.has(k.att)) ids.add(k.id); });
+  const out=list.filter(i=>ids.has(i.id)).map(cloneData);
+  out.forEach(c=>{ (c.leads||[]).forEach(L=>{ if(L.to&&!ids.has(L.to)){ const E=leadEndPt(L,byId); L.x=E.x; L.y=E.y; delete L.to; delete L.rx; delete L.ry; } }); });
+  list.forEach(l=>{ if(l.type==='link'&&ids.has(l.from)&&ids.has(l.to)) out.push(cloneData(l)); });
+  return out;
+}
+function copyObjects(cut){
+  const list=collectSel(); if(!list) return false;
+  const n=list.filter(i=>i.type!=='link'&&!(isPinned(i)&&list.some(h=>h.id===i.att))).length;
+  objClip={items:list,from:cur,n,marker:`Ideenmappe: ${n} Objekt${n===1?'':'e'} kopiert (${Date.now().toString(36)})`,sys:false,k:0};
+  try{ const j=JSON.stringify(objClip); if(j.length<3e6) localStorage.setItem('ideenmappe:ablage',j); else localStorage.removeItem('ideenmappe:ablage'); }catch(e){}
+  if(cut){ pushHistory(); const del=new Set(list.map(i=>i.id)); board().items=items().filter(i=>!del.has(i.id)&&!(i.type==='link'&&(del.has(i.from)||del.has(i.to)))); sel=new Set(); markDirty(); render(); }
+  toast(`${n} Objekt${n===1?'':'e'} ${cut?'ausgeschnitten':'kopiert'} – in jedem Board mit „Einfügen“ (⌘V) wieder einsetzen.`);
+  return true;
+}
+function pasteObjects(){
+  if(!objClip||!objClip.items||!objClip.items.length) return false;
+  const src=objClip.items, map=new Map(), out=[];
+  src.forEach(i=>{ if(i.type!=='link') map.set(i.id,nid(i.type[0])); });
+  // where: same board → a little offset from the original (more with every paste); other board → middle of the view
+  const top=src.filter(i=>i.type!=='link'&&!(isPinned(i)&&map.has(i.att)));
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; top.forEach(i=>{ const b=bbox(i); if(!b) return; x0=Math.min(x0,b.x); y0=Math.min(y0,b.y); x1=Math.max(x1,b.x+b.w); y1=Math.max(y1,b.y+b.h); });
+  let dx,dy;
+  if(objClip.from===cur){ objClip.k=(objClip.k||0)+1; dx=dy=objClip.k*24/view.z; }
+  else{ const c=viewCenter(); dx=c.x-(x0+x1)/2; dy=c.y-(y0+y1)/2; if(prefs.grid==='grid'){ const g=snapPx(); dx=Math.round(dx/g)*g; dy=Math.round(dy/g)*g; } }
+  src.forEach(i=>{ const c=cloneData(i);
+    if(c.type==='link'){ if(!map.has(c.from)||!map.has(c.to)) return; c.id=nid('l'); c.from=map.get(c.from); c.to=map.get(c.to); out.push(c); return; }
+    c.id=map.get(i.id); c.x+=dx; c.y+=dy;
+    if(isPinned(c)){ if(map.has(c.att)) c.att=map.get(c.att); else detach(c); }
+    (c.leads||[]).forEach(L=>{ if(L.to&&map.has(L.to)) L.to=map.get(L.to); else{ delete L.to; L.x+=dx; L.y+=dy; } });
+    out.push(c); });
+  pushHistory(); board().items.push(...out);
+  sel=new Set(out.filter(i=>i.type!=='link'&&!(isPinned(i)&&map.has(i.att))).map(i=>i.id));
+  if(tool!=='select') setTool('select');
+  markDirty(); render(); return true;
+}
+document.addEventListener('copy',e=>{ if(textFocus()||!sel.size) return; if(copyObjects(false)){ e.preventDefault(); e.clipboardData.setData('text/plain',objClip.marker); objClip.sys=true; } });
+document.addEventListener('cut',e=>{ if(textFocus()||!sel.size) return; if(copyObjects(true)){ e.preventDefault(); e.clipboardData.setData('text/plain',objClip.marker); objClip.sys=true; } });
+function textFocus(){ const a=document.activeElement; return !!(editing||(a&&a!==padField&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))); }
 function pruneSel(){const l=items();for(const id of [...sel]) if(!l.some(i=>i.id===id)) sel.delete(id);}
 
 /* ---------- images ---------- */
@@ -3482,6 +3533,8 @@ document.addEventListener('paste',e=>{
   const a=document.activeElement;
   if(a&&a!==padField&&(a.isContentEditable||a.tagName==='INPUT')) return;
   e.preventDefault();
+  if(objClip){ const t=(e.clipboardData&&e.clipboardData.getData('text/plain'))||'';
+    if(t===objClip.marker||(!objClip.sys&&!clipImages(e.clipboardData).length&&(!t.trim()||t.startsWith('Ideenmappe: ')))){ closePad(); pasteObjects(); return; } }
   handlePaste(e.clipboardData);
 });
 // Fallback when a browser inserts the pasted image into the field instead of firing a usable paste event
@@ -3494,7 +3547,9 @@ padField.addEventListener('input',async()=>{
   if(blobs.length){ closePad(); addImages(blobs.map(b=>new File([b],'eingefuegt',{type:b.type||'image/png'})),viewCenter()); }
   else toast('Dieses Bild lässt sich nicht übernehmen. Sichere es und lade es über den Bild-Button.');
 });
-function openPad(){ pad.classList.add('show'); padField.innerHTML=''; try{window.focus();}catch(e){} padField.focus({preventScroll:true}); }
+function syncPadObj(){ const b=$('#padObj'), n=objClip&&objClip.items?objClip.n:0; b.hidden=!n; if(n) b.textContent=`${n} kopierte${n===1?'s Objekt':' Objekte'} einfügen`; }
+$('#padObj').onclick=()=>{ closePad(); pasteObjects(); };
+function openPad(){ syncPadObj(); pad.classList.add('show'); padField.innerHTML=''; try{window.focus();}catch(e){} padField.focus({preventScroll:true}); }
 // Pull keyboard focus into this page on every tap/click, so ⌘V and shortcuts reach the Ideenmappe and not the surrounding app.
 function grabFocus(){ try{window.focus();}catch(e){} if(document.activeElement!==vp) vp.focus({preventScroll:true}); }
 document.addEventListener('pointerdown',e=>{
