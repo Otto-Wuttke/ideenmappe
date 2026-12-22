@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.16 Beta – 22. Dezember 2026
 
 - Maus wie im CAD: Das Mausrad zoomt an der Mausposition, mit gedrückter mittlerer Taste wird verschoben (das Autoscrollen des Browsers ist dabei abgeschaltet). ⇧ + Mausrad verschiebt seitwärts. Ein Trackpad bleibt wie gewohnt: zwei Finger verschieben, Zusammenziehen zoomt – die App erkennt am Rad-Signal, ob Maus oder Trackpad.
 
