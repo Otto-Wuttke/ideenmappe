@@ -592,8 +592,8 @@ svg.selmany{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible
     <dl>
       <h3>Bewegen</h3>
       <dt>Zwei Finger</dt><dd>Verschieben und zoomen (iPad, Trackpad)</dd>
-      <dt>Leertaste / H</dt><dd>Fläche mit der Maus verschieben</dd>
-      <dt>⌘ + Scrollen</dt><dd>Zoomen mit der Maus</dd>
+      <dt>Mausrad</dt><dd>Zoomen an der Mausposition (⇧ + Mausrad: seitwärts verschieben). Am Trackpad verschieben zwei Finger, zoomen mit Zusammenziehen.</dd>
+      <dt>Mittlere Maustaste</dt><dd>Gedrückt halten und ziehen: Fläche verschieben – auch Leertaste oder H</dd>
       <dt>F</dt><dd>Alles im Board zeigen</dd>
       <h3>Erstellen</h3>
       <dt>Pencil</dt><dd>Zeichnet sofort. Der Finger wählt aus und verschiebt (umschaltbar oben rechts).</dd>
@@ -980,7 +980,7 @@ async function initStorage(){
 }
 /* ---------- own server (self-hosted): same interface as the Claude storage ---------- */
 // Version of this page – raise together with package.json (and CHANGELOG.md) for every release
-const APP_VERSION='1.0.15-beta', APP_DATE='18. Dezember 2026';
+const APP_VERSION='1.0.16-beta', APP_DATE='22. Dezember 2026';
 const fmtVer=v=>String(v||'').replace(/-beta$/i,' Beta');
 function verInfo(){
   const where=store.server?'eigener Server':store.mode==='db'?'in Claude':store.mode==='local'?'nur in diesem Browser':'–';
@@ -3467,11 +3467,28 @@ function moveRuler(e,w){
 }
 
 /* ---------- wheel / gestures ---------- */
+/* Mouse wheel zooms (at the pointer), a trackpad keeps two-finger panning and pinch zoom.
+   A mouse notch comes as lines (Firefox) or as a multiple of 120 in wheelDelta (Chrome, Safari, Edge);
+   trackpads send small, uneven steps and often sideways movement. Shift + wheel pans. */
+let padUntil=0;
+function wheelIsMouse(e){
+  if(e.deltaMode===1||e.deltaMode===2) return true;
+  if(e.deltaX!==0||e.timeStamp<padUntil) return false;
+  const w=e.wheelDeltaY; if(w&&Math.abs(w)>=120&&w%120===0) return true;
+  return false;
+}
 vp.addEventListener('wheel',e=>{
   e.preventDefault();
+  const mouse=wheelIsMouse(e);
+  if(!mouse) padUntil=e.timeStamp+600; // a trackpad gesture keeps going with momentum – stay in pan mode
   if(e.ctrlKey||e.metaKey){ zoomAt(e.clientX,e.clientY,view.z*Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0055))); }
+  else if(mouse&&!e.shiftKey){ const d=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY; zoomAt(e.clientX,e.clientY,view.z*Math.exp(-clamp(d,-400,400)*0.0016)); }
+  else if(mouse&&e.shiftKey){ const d=e.deltaMode===1?e.deltaY*16:e.deltaY; view.x-=d; applyView(); }
   else{ const k=e.deltaMode===1?16:1; view.x-=e.deltaX*k; view.y-=e.deltaY*k; applyView(); }
 },{passive:false});
+// middle mouse button pans (pointerdown, see type:'pan'); stop the browser's own autoscroll and middle-click actions
+vp.addEventListener('mousedown',e=>{ if(e.button===1) e.preventDefault(); });
+vp.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
 let gStart=null;
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{
   e.preventDefault();

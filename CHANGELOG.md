@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.0.16 Beta – 22. Dezember 2026
+
+- Maus wie im CAD: Das Mausrad zoomt an der Mausposition, mit gedrückter mittlerer Taste wird verschoben (das Autoscrollen des Browsers ist dabei abgeschaltet). ⇧ + Mausrad verschiebt seitwärts. Ein Trackpad bleibt wie gewohnt: zwei Finger verschieben, Zusammenziehen zoomt – die App erkennt am Rad-Signal, ob Maus oder Trackpad.
+
 ## 1.0.15 Beta – 18. Dezember 2026
 
 - Objekte kopieren und in ein anderes Board einfügen: ⌘C/⌘X/⌘V (Strg am PC) oder am iPad „Kopieren“ in der Leiste und im Ziel-Board der Einfügen-Knopf → „… kopierte Objekte einfügen“. Verbindungen, Führungslinien und angeheftete Skizzen kommen mit; im anderen Board landet die Kopie in der Bildmitte, im selben Board leicht versetzt. Die Ablage bleibt auch nach dem Neuladen erhalten.
